@@ -550,7 +550,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28a';
+const VER='2026.11.28b';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2516,9 +2516,10 @@ function pdCartao(it,i){
    h+='<div class="vc '+(d==null?'n':d>0.001?'c-bad':d<-0.001?'c-ok':'n')+'">'+(cuN>0?'':'<button class="chip" data-pult="'+i+'#'+hi.ult.cu.toFixed(4)+'" style="float:right;margin-left:8px">repetir '+R(hi.ult.cu)+'</button>')+'Última compra '+R(hi.ult.cu)+' há '+hi.dias+(hi.dias===1?' dia':' dias')
     +(hi.ult.loja?' · '+esc(hi.ult.loja):'')+(d!=null?' · agora '+dpc(d):'')
     +'<br><small style="color:var(--mut)">repõe '+nfmt(Math.round(hi.volMed*10)/10)+' un por entrega · '+hi.n+(hi.n===1?' compra':' compras')+(hi.intervalo?' · a cada '+hi.intervalo+' dias':'')+'</small></div>'}}
- if(PBQ[i]!=null){const rs=buscaNome(PBQ[i]||it.desc,6);
-  h+='<div class="pbusca"><input class="pbi" data-pb="'+i+'" value="'+esc(PBQ[i]||it.desc)+'" placeholder="nome ou código do produto">'
-   +(rs.length?rs.map(x=>'<button class="chip" style="display:block;margin:5px 0;text-align:left" data-pc="'+i+'#'+esc(x[1])+'">'+esc(x[1])+' · '+esc(x[2])+' · '+R(x[3])+'</button>').join(''):'<p class="hint">Nada encontrado.</p>')+'</div>'}
+ if(PBQ[i]!=null){const q=String(PBQ[i]||'').trim(),rs=buscaNome(q||it.desc,6);
+  h+='<div class="pbusca"><input class="pbi" data-pb="'+i+'" value="'+esc(PBQ[i]||'')+'" placeholder="digite o nome ou o código" autocomplete="off" enterkeyhint="search">'
+   +(q?'':'<p class="hint" style="margin:4px 0 2px">Sugestões para <b>'+esc(it.desc)+'</b> — ou digite para procurar outro.</p>')
+   +(rs.length?rs.map(x=>'<button class="chip" style="display:block;margin:5px 0;text-align:left" data-pc="'+i+'#'+esc(x[1])+'">'+esc(x[1])+' · '+esc(x[2])+' · '+R(x[3])+'</button>').join(''):'<p class="hint">Nada encontrado'+(q?' para "'+esc(q)+'"':'')+'.</p>')+'</div>'}
  h+='<div class="btns"><button class="btn pri" data-pok2="'+i+'">Concluir item</button></div>';
  return h+'</div>'}
 function pdLinha(it,i){
@@ -2947,7 +2948,11 @@ $('#pedit').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[d
   return}
  if(t.pok2!=null){pdFim();return}
  if(t.pr!=null){PD.itens.splice(+t.pr,1);PD.edit=null;PBQ={};pdsalva();pddraw();return}
- if(t.pt!=null){const i=+t.pt;PBQ[i]=PBQ[i]!=null?null:(PD.itens[i].desc||'');if(PBQ[i]===null)delete PBQ[i];pddraw();return}
+ if(t.pt!=null){const i=+t.pt;
+  if(PBQ[i]!=null)delete PBQ[i];else PBQ[i]='';
+  pddraw();
+  if(PBQ[i]!=null)setTimeout(()=>{const el=$('.pbi');if(el){el.focus();try{el.setSelectionRange(99,99)}catch(e){}}},40);
+  return}
  if(t.pc!=null){const j=t.pc.indexOf('#'),i=+t.pc.slice(0,j),c=t.pc.slice(j+1);
   PD.itens[i].cod=c;PD.itens[i].conf=true;PD.itens[i].via='manual';PEDAS[H(PD.itens[i].desc)]=c;LS.set('pedas',PEDAS);
   dicGrava(PD.cnpj||'',PD.itens[i]);dicSalva();delete PBQ[i];pdsalva();pddraw();return}};
@@ -2959,7 +2964,9 @@ $('#pedit').oninput=e=>{const t=e.target.dataset;
   PD.itens[+t.pp].pc=e.target.value?num(e.target.value):0;pdAtualiza(+t.pp);return}
  if(t.pq!=null){const v=num(e.target.value);PD.itens[+t.pq].q=v>0?v:0;pdAtualiza(+t.pq);return}
  if(t.pe2!=null){const n=parseInt(String(e.target.value).replace(/\D/g,''),10);PD.itens[+t.pe2].emb=n>0?n:0;pdAtualiza(+t.pe2);return}
- if(t.pb!=null){PBQ[+t.pb]=e.target.value;clearTimeout(window.__pb);window.__pb=setTimeout(()=>{pddraw();const el=$('.pbi');if(el)el.focus()},450)}};
+ if(t.pb!=null){PBQ[+t.pb]=e.target.value;clearTimeout(window.__pb);
+  window.__pb=setTimeout(()=>{const p=e.target.selectionStart;pddraw();
+   const el=$('.pbi');if(el){el.focus();try{el.setSelectionRange(p==null?el.value.length:p,p==null?el.value.length:p)}catch(e2){}}},450)}};
 $('#pedit').onkeydown=e=>{
  if(e.key!=='Enter')return;const t=e.target.dataset;
  if(t.pq!=null||t.pe2!=null){
