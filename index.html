@@ -118,6 +118,15 @@ a.btn{color:var(--tx)}
 .gb.on{border-color:var(--pri);box-shadow:0 0 0 3px var(--glow)}
 .gcont{border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
 .mt1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdok{border:1px solid var(--bd);border-left:4px solid var(--warn);background:var(--warnb);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.6;margin:8px 0}
+.pdok.bom{border-left-color:var(--ok);background:var(--okb)}
+.colg{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 8px;margin:8px 0;-webkit-overflow-scrolling:touch}
+.colc{flex:0 0 auto;min-width:120px;max-width:190px;border:1px solid var(--bd);border-radius:11px;padding:8px;background:var(--bg)}
+.colc.on{border-color:var(--pri);box-shadow:0 0 0 1.5px var(--pri) inset}
+.colc select{width:100%;font-size:12px;padding:5px 4px;margin-bottom:5px}
+.colc .hh{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colc .vv{font-size:11.5px;line-height:1.5;color:var(--tx);border-top:1px solid var(--bd);padding-top:4px;word-break:break-word}
+.colc .vv div{padding:1px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Liberar · fila */
 .tabs button{position:relative}
 .tabs .bdg{position:absolute;top:2px;left:calc(50% + 5px);min-width:17px;height:17px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;line-height:1}
@@ -401,7 +410,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <label class="kl">Fornecedor<input id="pforn" autocomplete="off" placeholder="Nome do fornecedor ou do vendedor"></label>
   <label class="kl">Prazo de pagamento<select id="pprz"></select></label>
   <label class="kl" id="lprz2" hidden>Outro prazo<input id="pprz2" autocomplete="off" placeholder="Digite o prazo combinado"></label>
-  <div class="seg" style="margin-top:12px"><button class="chip on" id="pm-manual">1 · Manual</button><button class="chip" id="pm-csv">2 · Planilha</button><button class="chip" id="pm-import">3 · PDF/texto</button></div>
+  <div class="seg" style="margin-top:12px"><button class="chip on" id="pm-manual">1 · Manual</button><button class="chip" id="pm-import">2 · PDF do fornecedor</button><button class="chip" id="pm-csv">3 · Planilha</button></div>
   <div id="pp-manual">
     <div class="btns"><button class="btn pri" id="pcod">Ler código de barras</button></div>
     <input id="pfc" type="file" accept="image/*" capture="environment" hidden>
@@ -414,9 +423,9 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <input id="pfcsv" type="file" accept=".csv,.txt,text/csv" hidden>
   </div>
   <div id="pp-import" hidden>
-    <div class="aviso"><b>Atenção:</b> esta leitura é uma tentativa. Cada PDF tem um layout, e o app pode trocar preços, quantidades ou produtos. <b>Confira item a item antes de salvar.</b> Prefira os modos Manual ou Planilha.</div>
-    <label class="kl">Cole a conversa ou a lista de itens<textarea id="ptxt" class="ta" rows="5" placeholder="Um produto por linha. Ex.: 10 cx Arroz Parbo Copagro 1kg 28,90"></textarea></label>
-    <div class="btns"><button class="btn pri" id="pana">Analisar texto</button><button class="btn" id="ppdf">Ler PDF</button><button class="btn" id="pfoto">Ler foto</button><button class="btn" id="pcop">Copiar texto para suporte</button></div>
+    <div class="aviso"><b>Como funciona:</b> o app lê a tabela do PDF e confere a conta de cada linha contra o total do pedido. Quando tudo fecha, os itens entram prontos. <b>Na primeira vez com um fornecedor, confira as colunas e salve o layout</b> — dali em diante os pedidos dele entram sozinhos. Se a conta não fechar, o app avisa.</div>
+    <label class="kl">Ou cole a conversa / a lista de itens<textarea id="ptxt" class="ta" rows="5" placeholder="Um produto por linha. Ex.: 10 cx Arroz Parbo Copagro 1kg 28,90"></textarea></label>
+    <div class="btns"><button class="btn pri" id="ppdf">Ler PDF do fornecedor</button><button class="btn" id="pana">Analisar texto colado</button><button class="btn" id="pfoto">Ler foto</button><button class="btn" id="pcop">Copiar texto para suporte</button></div>
     <input id="pfp" type="file" accept="application/pdf,.pdf" hidden><input id="pfi" type="file" accept="image/*" hidden>
   </div>
   <p id="pmsg" class="hint"></p>
@@ -541,7 +550,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.25b';
+const VER='2026.11.28a';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -938,6 +947,262 @@ function vincLista(){
  if(!L.length)return '<p class="hint">Nenhum pedido aguardando nota fiscal. Dá para conferir a nota assim mesmo: veja <b>Cadastro</b> e <b>Margem</b>.</p>';
  return '<p class="t2">Qual pedido é esta nota?</p>'+L.map(q=>{const p=q[0];
   return '<div class="oc" style="grid-template-columns:minmax(0,1fr) auto"><b>'+esc(p.forn||'sem fornecedor')+'</b><button class="chip" data-pnf="'+q[1]+'">vincular</button><small>'+(p.loja?esc(p.loja)+' · ':'')+hora(p.ts)+' · '+p.itens.length+' itens · '+R(p.total)+'</small></div>'}).join('')}
+/* ===== Leitura de PDF: colunas, aritmetica e layout por fornecedor ===== */
+let LAYS=LS.get('lays',{}),DIC=LS.get('dic',{}),LAYTS=LS.get('layts',0),PLAST=null;
+function laysSalva(){LS.set('lays',LAYS);LS.set('layts',LAYTS)}
+function dicSalva(){const k=Object.keys(DIC);if(k.length>4000)k.slice(0,k.length-4000).forEach(x=>delete DIC[x]);LS.set('dic',DIC)}
+const PAPEL=[
+ ['ean',/(BARRA|\bEAN\b|GTIN|\bDUN\b)/],
+ ['ipi',/(NCM|\bIPI\b|\bST\b|ICMS|TRIBUT|IMPOST|ALIQ|%|\bDESC\b|DESCONTO|\bFOTO\b|MARCA)/],
+ ['tot',/(TOTAL|SUBTOTAL|LIQUID)/],
+ ['pc', /(UNIT|PRE[CÇ]O|\bVLR\b|VL ?UN|V\.? ?UN|VALOR|P\.? ?UN|CUSTO|\bR\$)/],
+ ['q',  /(QTD|QTDE|QUANT|\bQT\b|\bQ\b|VOLUME|PEDID[OA]|TROCA)/],
+ ['un', /^(UN|UND|UNID|EMB|EMBAL|CAIXA|\bCX\b|FRAC)/],
+ ['desc',/(DESCRI|MERCADORIA|ESPECIFICA|G[EÊ]NERO|PRODUTO|\bITENS?\b)/],
+ ['cod',/(C[OÓ]D|\bREF\b|REFER|\bSEQ\b|\bITEM\b|\bNR\b)/]];
+const PNOME={cod:'Código do fornecedor',ean:'Código de barras',desc:'Descrição',desc2:'Descrição (parte 2)',un:'Embalagem',q:'Quantidade',pc:'Preço unitário',tot:'Total da linha',seq:'Número da linha',ipi:'Imposto / desconto','':'Ignorar'};
+function papelDe(t){const u=H(t);for(const [k,re] of PAPEL)if(re.test(u))return k;return ''}
+function pgVisuais(F){const L={};F.forEach(s=>{const k=Math.round(s.y);(L[k]=L[k]||[]).push(s)});
+ return Object.keys(L).map(Number).sort((a,b)=>b-a).map(y=>({y:y,its:L[y].sort((a,b)=>a.x-b.x)}))}
+function pgCab(V){let m=null;
+ V.forEach((l,i)=>{const u=[...new Set(l.its.map(s=>papelDe(s.t)).filter(Boolean))];
+  if(u.length<3)return;
+  if(!(u.includes('q')||u.includes('pc')||u.includes('tot')))return;
+  if(!m||u.length>m.n)m={i:i,n:u.length,linha:l}});
+ return m}
+function pgFim(V,ini){for(let i=ini+1;i<V.length;i++){const t=H(V[i].its.map(s=>s.t).join(' '));
+ if(/^(TOTAL|VALOR TOTAL|TOTAL GERAL|SUBTOTAL|OBSERVA|CONDI|TOTAIS|RESUMO)/.test(t))return i;
+ if(/TOTAL (DO|GERAL|DA NOTA|PEDIDO)/.test(t))return i}
+ return V.length}
+function pgVaos(its,mv){mv=mv||3.5;
+ if(!its.length)return [];
+ const x0=Math.floor(Math.min.apply(null,its.map(s=>s.x)))-1,x1=Math.ceil(Math.max.apply(null,its.map(s=>s.x+s.w)))+1;
+ const oc=new Uint8Array(x1-x0+2);
+ its.forEach(s=>{const a=Math.max(0,Math.floor(s.x)-x0),b=Math.min(oc.length-1,Math.ceil(s.x+s.w)-x0);for(let i=a;i<=b;i++)oc[i]=1});
+ const C=[];let ini=-1;
+ for(let i=0;i<oc.length;i++){if(oc[i]&&ini<0)ini=i;
+  if(!oc[i]&&ini>=0){let j=i;while(j<oc.length&&!oc[j])j++;
+   if(j-i>=mv||j>=oc.length){C.push({x0:ini+x0,x1:i-1+x0});ini=-1}}}
+ if(ini>=0)C.push({x0:ini+x0,x1:oc.length-1+x0});
+ return C}
+function nume(t,fmt){let v=String(t==null?'':t).trim().replace(/[R$\s%]/g,'');
+ if(!v||!/\d/.test(v)||!/^-?[\d.,]+$/.test(v))return null;
+ v=fmt==='br'?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');
+ const n=parseFloat(v);return isFinite(n)?n:null}
+function pgArit(C,L){
+ let melhor=null;
+ ['br','us'].forEach(fmt=>{
+  const num=C.map((c,i)=>({i:i,v:L.map(l=>nume(l.txt[i],fmt))}))
+   .filter(o=>o.v.filter(x=>x!=null).length>=Math.max(2,L.length*0.75));
+  num.forEach(q=>num.forEach(p=>num.forEach(t=>{
+   if(q.i===p.i||p.i===t.i||q.i===t.i)return;
+   let ok=0,n=0;
+   for(let k=0;k<L.length;k++){const a=q.v[k],b=p.v[k],c2=t.v[k];
+    if(a==null||b==null||c2==null||a<=0||b<=0)continue;
+    n++;if(Math.abs(a*b-c2)<=Math.max(0.02,Math.abs(c2)*0.006))ok++}
+   if(n<Math.max(2,L.length*0.6))return;
+   const sc=ok/n,pref=(C[q.i].k==='q'?2:0)+(C[p.i].k==='pc'?2:0)+(C[t.i].k==='tot'?2:0)
+     -(C[q.i].k==='ipi'?3:0)-(C[p.i].k==='ipi'?3:0)-(C[t.i].k==='ipi'?3:0);
+   const pt=sc*100+pref;
+   if(!melhor||pt>melhor.pt)melhor={pt:pt,s:sc,fmt:fmt,q:q.i,pc:p.i,tot:t.i,n:n,ok:ok}})))});
+ return melhor&&melhor.s>=0.8?melhor:null}
+function pgLinhas(C,corpo){
+ const porCol=C.map(c=>corpo.filter(s=>s.x+1>=c.x0&&s.x<=c.x1+1).length);
+ const cont={};porCol.forEach(n=>{if(n>=2)cont[n]=(cont[n]||0)+1});
+ let moda=0,peso=0;
+ Object.keys(cont).map(Number).forEach(n=>{const p=cont[n]*n;if(cont[n]>=2&&p>peso){peso=p;moda=n}});
+ if(!moda)moda=Math.max.apply(null,porCol.concat([0]));
+ const ia=porCol.indexOf(moda);
+ if(ia<0||moda<1)return null;
+ const base=corpo.filter(s=>s.x+1>=C[ia].x0&&s.x<=C[ia].x1+1).map(s=>s.y).sort((a,b)=>b-a);
+ const dh=base.length>1?Math.abs(base[0]-base[base.length-1])/(base.length-1):14;
+ const lim=base.map((y,i)=>[i===base.length-1?y-dh/2:(y+base[i+1])/2, i===0?y+dh/2:(base[i-1]+y)/2]);
+ const L=base.map(y=>({y:y,cel:C.map(()=>[])}));
+ corpo.forEach(s=>{
+  let i=-1;for(let k=0;k<lim.length;k++){if(s.y>lim[k][0]&&s.y<=lim[k][1]){i=k;break}}
+  if(i<0)return;
+  let c=-1;for(let k=0;k<C.length;k++){if(s.x+1>=C[k].x0&&s.x<=C[k].x1+1){c=k;break}}
+  if(c<0){const cx=s.x+s.w/2;for(let k=0;k<C.length;k++){if(cx>=C[k].x0-1&&cx<=C[k].x1+1){c=k;break}}}
+  if(c>=0)L[i].cel[c].push(s)});
+ L.forEach(l=>{l.txt=l.cel.map(cs=>cs.sort((a,b)=>(b.y-a.y)||(a.x-b.x)).map(s=>s.t).join(' ').replace(/\s+/g,' ').trim())});
+ return {L:L,moda:moda,anc:ia}}
+// paginas seguintes: usa as colunas que a primeira ensinou, sem precisar de cabecalho
+function pgTabelaCols(F,C0,fmt){
+ const V=pgVisuais(F);
+ let ini=0,fim=V.length;
+ for(let i=0;i<V.length;i++){const t=H(V[i].its.map(s=>s.t).join(' '));
+  if(/^(TOTAL|VALOR TOTAL|TOTAL GERAL|SUBTOTAL|OBSERVA|CONDI|TOTAIS|RESUMO)/.test(t)){fim=i;break}}
+ const corpo=V.slice(ini,fim).reduce((a,l)=>a.concat(l.its),[]);
+ if(corpo.length<4)return {erro:'página sem itens'};
+ const C=C0.map(c=>({x0:c.x0,x1:c.x1,k:c.k,hd:c.hd}));
+ const r=pgLinhas(C,corpo);
+ if(!r)return {erro:'página sem itens'};
+ return {C:C,L:r.L,cab:null,ar:null,fmt:fmt||'br',herdada:true}}
+function pgTabela(F,forc){
+ const V=pgVisuais(F),cab=pgCab(V);
+ if(!cab)return {erro:'não achei o cabeçalho da tabela'};
+ const fim=pgFim(V,cab.i),corpo=V.slice(cab.i+1,fim).reduce((a,l)=>a.concat(l.its),[]);
+ if(corpo.length<4)return {erro:'tabela sem linhas'};
+ let C=pgVaos(corpo);
+ if(C.length<3)return {erro:'não consegui separar as colunas'};
+ const HD=cab.linha.its.map(s=>({x:s.x,x1:s.x+s.w,t:s.t,p:papelDe(s.t)})).sort((a,b)=>a.x-b.x);
+ C.forEach(c=>c.hs=[]);
+ HD.forEach(h=>{let bi=-1,bs=0;
+  C.forEach((c,i)=>{const ov=Math.min(h.x1,c.x1)-Math.max(h.x,c.x0);if(ov>bs){bs=ov;bi=i}});
+  if(bi<0){let d=1e9;C.forEach((c,i)=>{const dd=Math.min(Math.abs(h.x-c.x1),Math.abs(h.x1-c.x0));if(dd<d){d=dd;bi=i}})}
+  if(bi>=0)C[bi].hs.push(h)});
+ const C2=[];
+ C.forEach(c=>{if(c.hs.length<2){C2.push({x0:c.x0,x1:c.x1,hs:c.hs});return}
+  let ini=c.x0;
+  c.hs.forEach((h,i)=>{const pr=c.hs[i+1],corte=pr?(h.x1+pr.x)/2:c.x1;C2.push({x0:ini,x1:corte,hs:[h]});ini=corte})});
+ C=C2;
+ C.forEach(c=>{c.hd=c.hs.map(h=>h.t).join(' ');c.k=(c.hs.filter(h=>h.p)[0]||{}).p||''});
+ const rl=pgLinhas(C,corpo);
+ if(!rl)return {erro:'não achei a coluna de referência'};
+ const L=rl.L;
+ const ar=pgArit(C,L);
+ if(ar){C.forEach(c=>{if(c.k==='q'||c.k==='pc'||c.k==='tot')c.k=''});
+  C[ar.q].k='q';C[ar.pc].k='pc';C[ar.tot].k='tot'}
+ const col=i=>L.map(l=>l.txt[i]).filter(Boolean);
+ const ehEan=t=>{const d=String(t).replace(/\D/g,'');return d.length>=12&&d.length<=14};
+ const temEan=t=>/\d{12,14}/.test(String(t).replace(/\D/g,''));
+ const textual=i=>{const v=col(i);if(!v.length)return 0;
+  return v.filter(t=>/[A-Za-zÀ-ÿ]{3}/.test(t)&&!/^[\d.,\s\/-]+$/.test(t)).length/v.length};
+ C.forEach((c,i)=>{if(c.k&&c.k!=='cod')return;const v=col(i);
+  if(v.length>=2&&v.filter(ehEan).length>=v.length*0.85)c.k='ean'});
+ if(!C.some(c=>c.k==='ean'))C.forEach((c,i)=>{if(c.k)return;const v=col(i);
+  if(v.length>=2&&v.filter(temEan).length>=v.length*0.85)c.k='ean'});
+ if(!C.some(c=>c.k==='desc'&&textual(C.indexOf(c))>0.5)){
+  C.forEach(c=>{if(c.k==='desc')c.k=''});
+  let bi=-1,bs=0;
+  C.forEach((c,i)=>{if(['q','pc','tot','ean','un'].indexOf(c.k)>=0)return;
+   const tx=textual(i);if(tx<0.6)return;
+   const pt=tx*2+(c.x1-c.x0)/200;if(pt>bs){bs=pt;bi=i}});
+  if(bi>=0)C[bi].k='desc'}
+ C.forEach((c,i)=>{if(c.k==='ipi'&&textual(i)>0.7&&(c.x1-c.x0)>80)c.k=''});
+ {const ds=C.map((c,i)=>({c:c,i:i})).filter(o=>o.c.k==='desc');
+  if(ds.length>1){const m=ds.map(o=>({c:o.c,i:o.i,t:textual(o.i)})).sort((a,b)=>b.t-a.t);
+   m.slice(1).forEach(o=>{o.c.k=o.t<0.5?'cod':'desc2'})}}
+ const idesc=C.map(c=>c.k).indexOf('desc');
+ if(idesc>=0)C.forEach((c,i)=>{if(c.k==='cod'&&textual(i)>=0.6&&Math.abs(i-idesc)<=2)c.k='desc2'});
+ // coluna que é só o número da linha (1,2,3...) não é código de produto
+ C.forEach((c,i)=>{if(c.k!=='cod')return;
+  const v=col(i).map(t=>parseInt(String(t).replace(/\D/g,''),10));
+  if(v.length<3||v.some(x=>!isFinite(x)))return;
+  let seq=true;for(let k=1;k<v.length;k++)if(v[k]!==v[k-1]+1){seq=false;break}
+  if(seq&&v[0]<=3)c.k='seq'});
+ if(forc&&forc.length===C.length)C.forEach((c,i)=>{c.k=forc[i]});
+ return {C:C,L:L,cab:cab,ar:ar,fmt:(forc&&forc.fmt)||(ar&&ar.fmt)||'br'}}
+function pgItens(r){
+ if(!r||r.erro)return [];
+ const ix={};r.C.forEach((c,i)=>{if(c.k&&ix[c.k]==null)ix[c.k]=i});
+ const d2=r.C.map((c,i)=>c.k==='desc2'?i:-1).filter(i=>i>=0),id=ix.desc==null?-1:ix.desc;
+ const ordem=d2.filter(i=>i<id).concat(id>=0?[id]:[]).concat(d2.filter(i=>i>id));
+ const out=[];
+ r.L.forEach(l=>{
+  let desc=ordem.map(i=>l.txt[i]).filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+  let ean=ix.ean!=null?String(l.txt[ix.ean]||'').replace(/\D/g,''):'';
+  if(!ean){const m=desc.match(/(?:^|\s)(\d{12,14})(?:\s|$)/);
+   if(m){ean=m[1];desc=desc.replace(m[0],' ').replace(/\s+/g,' ').trim()}}
+  if(ean.length>14)ean=ean.slice(0,13);
+  if(ean&&ean.length<12)ean='';
+  let codf=ix.cod!=null?String(l.txt[ix.cod]||'').trim():'';
+  if(!codf){const m=desc.match(/^([A-Z]{1,4}\d{3,10})\s+(?=[A-Za-z])/);
+   if(m){codf=m[1];desc=desc.slice(m[0].length).trim()}}
+  const q=ix.q!=null?nume(l.txt[ix.q],r.fmt):null,
+        pc=ix.pc!=null?nume(l.txt[ix.pc],r.fmt):null,
+        tot=ix.tot!=null?nume(l.txt[ix.tot],r.fmt):null;
+  if(!desc||!/[A-Za-zÀ-ÿ]{3}/.test(desc)||!(q>0))return;
+  out.push({desc:desc,ean:ean,codf:codf,q:q,pc:pc>0?pc:0,tot:tot||0,
+   un:ix.un!=null?String(l.txt[ix.un]||'').trim().toUpperCase():'',
+   bate:!tot||Math.abs(q*(pc||0)-tot)<=Math.max(0.02,Math.abs(tot)*0.006)})});
+ return out}
+/* ---- quem é o fornecedor: CNPJ do cabeçalho ---- */
+function achaCNPJ(F){
+ const t=F.map(s=>s.t).join(' ');
+ const m=t.match(/\d{2}[.\s]?\d{3}[.\s]?\d{3}[\/\s]?\d{4}[-\s]?\d{2}/g)||t.match(/\b\d{14}\b/g);
+ if(!m)return '';
+ for(const x of m){const d=x.replace(/\D/g,'');if(d.length===14&&d!=='00000000000000')return d}
+ return ''}
+function achaForn(F,cnpj){
+ const V=pgVisuais(F),cand=[];
+ V.slice(0,10).forEach(l=>{
+  l.its.forEach(s=>{
+   let t=String(s.t||'').trim();
+   t=t.replace(/CNPJ.*/i,'').replace(/C\.N\.P\.J.*/i,'').replace(/^COD\.?\s*\d+\s*[-–]\s*/i,'')
+      .replace(/\b(PEDIDO|OR[ÇC]AMENTO|DADOS|ITEM|CLIENTE|DATA|FONE|EMISS[ÃA]O|P[ÁA]GINA|N[ºO°]?\.?)\b.*$/i,'').trim();
+   if(t.length<8||t.length>60)return;
+   if(!/[A-Za-zÀ-ÿ]{4}/.test(t))return;
+   if(/^\d/.test(t))return;
+   const emp=/(LTDA|S\.?A\.?$|EIRELI|ME$|COMERCIO|DISTRIBUI|ATACAD|IND[UÚ]STRIA|ALIMENT|COOPERATIVA|CIA\b)/i.test(t)?6:0;
+   cand.push({t:t,p:emp+Math.min(t.length,40)/20})});
+ });
+ cand.sort((a,b)=>b.p-a.p);
+ return cand.length?cand[0].t:(cnpj?('CNPJ '+cnpj):'')}
+/* ---- dicionário: descrição e código do fornecedor → produto do ERP ---- */
+function dicK(cnpj,tipo,v){return (cnpj||'')+'|'+tipo+H(v||'')}
+function dicGrava(cnpj,it){
+ if(!it.cod||!byCod.has(it.cod))return;
+ const o={c:it.cod,e:it.ean||'',d:String(it.desc||'').slice(0,70),t:Date.now()};
+ const cf=String(it.codf||'').trim();
+ if(cf&&cf.replace(/\D/g,'').length>=3)DIC[dicK(cnpj,'c',cf)]=o;
+ if(it.desc){DIC[dicK(cnpj,'d',it.desc)]=o;if(!DIC[dicK('','d',it.desc)])DIC[dicK('','d',it.desc)]=o}
+ PEDAS[H(it.desc)]=it.cod}
+function dicAcha(cnpj,it){
+ const tent=[dicK(cnpj,'c',it.codf),dicK(cnpj,'d',it.desc),dicK('','d',it.desc)];
+ for(const k of tent){const o=k&&DIC[k];if(o&&byCod.has(o.c))return {cod:o.c,via:'dic'}}
+ if(PEDAS[H(it.desc)]&&byCod.has(PEDAS[H(it.desc)]))return {cod:PEDAS[H(it.desc)],via:'dic'};
+ // parecido: mesma descrição com pequenas diferenças, no mesmo fornecedor
+ let bi=null,bs=0;
+ const pre=(cnpj||'')+'|d';
+ for(const k in DIC){if(k.indexOf(pre)!==0)continue;
+  const o=DIC[k];if(!byCod.has(o.c))continue;
+  const sc=simDesc(it.desc,o.d);if(sc>bs){bs=sc;bi=o}}
+ if(bi&&bs>=0.72)return {cod:bi.c,via:'parecido',score:bs};
+ return null}
+function dicConta(){return Object.keys(DIC).length}
+async function layEnvia(l){
+ if(!logado()||!l||!l.cnpj)return;
+ await sb('/rest/v1/layouts?on_conflict=cnpj',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:[{cnpj:l.cnpj,nome:l.nome||'',colunas:l.cols||[],cabecalho:l.hd||[],formato:l.fmt||'br',
+   usos:l.n||0,acertos:l.ok||0,atualizado:iso(l.ts||Date.now())}]})}
+async function dicEnvia(cnpj){
+ if(!logado())return;
+ const rows=[];
+ Object.keys(DIC).forEach(k=>{const o=DIC[k];
+  if(cnpj&&k.indexOf(cnpj+'|')!==0)return;
+  if(!cnpj&&k.indexOf('|')!==0)return;
+  rows.push({chave:k,cod_interno:o.c,ean:o.e||null,descricao:o.d||'',atualizado:iso(o.t||Date.now())})});
+ if(!rows.length)return;
+ for(let i=0;i<rows.length;i+=200)
+  await sb('/rest/v1/dicionario?on_conflict=chave',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows.slice(i,i+200)})}
+async function laySync(silencioso,aviso){
+ const msg=(t,e)=>{if(silencioso)return;if(aviso)aviso(t,e);else nuvem(t,e)};
+ if(!logado()){msg('Entre na nuvem para compartilhar os layouts entre as lojas.',1);return}
+ try{
+  const L=await (await sb('/rest/v1/layouts?select=*&limit=400')).json();
+  let n=0;
+  L.forEach(r=>{const a=LAYS[r.cnpj],ts=Date.parse(r.atualizado)||0;
+   if(!a||ts>(a.ts||0)){LAYS[r.cnpj]={cnpj:r.cnpj,nome:r.nome||'',cols:r.colunas||[],hd:r.cabecalho||[],
+    fmt:r.formato||'br',n:r.usos||0,ok:r.acertos||0,ts:ts||Date.now()};n++}});
+  const D=await (await sb('/rest/v1/dicionario?select=*&order=atualizado.desc&limit=4000')).json();
+  let d=0;
+  D.forEach(r=>{const a=DIC[r.chave],ts=Date.parse(r.atualizado)||0;
+   if(!a||ts>(a.t||0)){DIC[r.chave]={c:r.cod_interno,e:r.ean||'',d:r.descricao||'',t:ts||Date.now()};d++}});
+  LAYTS=Date.now();laysSalva();dicSalva();
+  msg('✓ '+Object.keys(LAYS).length+' layouts e '+dicConta()+' produtos no dicionário'+(n+d?' ('+(n+d)+' novidades)':'')+'.')}
+ catch(e){msg('Não consegui sincronizar os layouts ('+esc(e.message)+').',1)}}
+function pdColDraw(){
+ const P=PLAST,t=P&&P.tabs[0];if(!t)return '';
+ const ops=['desc','desc2','cod','ean','un','q','pc','tot','seq','ipi',''];
+ let h='<p class="hint">Deslize para o lado. Em cada coluna, diga o que ela é — o app guarda e aplica nos próximos pedidos deste fornecedor.</p><div class="colg">';
+ t.C.forEach((c,i)=>{
+  h+='<div class="colc'+(c.k&&c.k!=='ipi'?' on':'')+'"><select data-pk="'+i+'">'
+   +ops.map(o=>'<option value="'+o+'"'+(c.k===o?' selected':'')+'>'+PNOME[o]+'</option>').join('')+'</select>'
+   +'<div class="hh">'+esc(c.hd||'(sem título)')+'</div><div class="vv">'
+   +t.L.slice(0,5).map(l=>'<div>'+esc(l.txt[i]||'·')+'</div>').join('')+'</div></div>'});
+ return h+'</div>'}
+
 /* ===== Liberar: a fila que a retaguarda resolve ===== */
 let LIB=LS.get('lib',[]),LIBTS=LS.get('libts',0),LFIL='todas',LFEI=false,LSEL='';
 function libSalva(){if(LIB.length>400)LIB=LIB.slice(-400);LS.set('lib',LIB);LS.set('libts',LIBTS);libBadge()}
@@ -1766,7 +2031,7 @@ function nuvemDraw(){
  const el=id=>$('#'+id);
  if(logado()){
   el('napar').onchange=e=>{APAR=e.target.value.trim().slice(0,40);LS.set('aparelho',APAR);nuvemDraw();nuvem('Nome do aparelho salvo.')};
-  el('nsinc').onclick=()=>{sincroniza();pdSinc(true);pdBaixa();libSync(true);entBaixa(true).then(()=>{try{histDraw()}catch(e){}})};el('nemb').onclick=()=>embSync();el('nbaixa').onclick=()=>gradeBaixa(true);
+  el('nsinc').onclick=()=>{sincroniza();pdSinc(true);pdBaixa();libSync(true);laySync(true);entBaixa(true).then(()=>{try{histDraw()}catch(e){}})};el('nemb').onclick=()=>embSync();el('nbaixa').onclick=()=>gradeBaixa(true);
   const pb=el('npub');if(pb)pb.onclick=gradePublica;
   el('nsair').onclick=()=>{sbLogout();nuvemDraw();nuvem('Sessão encerrada neste aparelho.')}}
  else{
@@ -1774,7 +2039,7 @@ function nuvemDraw(){
    const em=el('nmail').value.trim(),se=el('nsenha').value;
    if(!em||!se){nuvem('Informe e-mail e senha.',1);return}
    nuvem('Entrando…');
-   try{await sbLogin(em,se);nuvemDraw();nuvem('✓ Conectado como '+esc(SESS.email));gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true)},1200)}
+   try{await sbLogin(em,se);nuvemDraw();nuvem('✓ Conectado como '+esc(SESS.email));gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true)},1200)}
    catch(e){nuvem(esc(e.message),1)}};
   el('nsenha').onkeydown=e=>{if(e.key==='Enter')el('nentra').onclick()}}}
 let PD=LS.get('pedido',{forn:'',itens:[]}), PED=LS.get('pedidos',[]), PEDAS=LS.get('pedas',{}), PBQ={};
@@ -1881,12 +2146,12 @@ function pdEmb(it){
  return f>1?f:1}
 function pdUnit(it){const e=pdEmb(it);return e>1?it.pc/e:it.pc}
 function pdCusto(r){return r?(r[6]>0?r[6]:r[4]||0):0}
-function pdLiga(it){
- const k=H(it.desc);
- if(it.ean){for(const c of cands({cT:it.ean,cE:it.ean})){if(idx.has(c)){it.cod=idx.get(c)[1];it.conf=true;return}}}
- if(PEDAS[k]&&byCod.has(PEDAS[k])){it.cod=PEDAS[k];it.conf=true;return}
+function pdLiga(it,cnpj){
+ if(it.ean){for(const c of cands({cT:it.ean,cE:it.ean})){if(idx.has(c)){it.cod=idx.get(c)[1];it.conf=true;it.via='ean';return}}}
+ const d=dicAcha(cnpj||PD.cnpj||'',it);
+ if(d){it.cod=d.cod;it.conf=d.via==='dic';it.via=d.via;return}
  const r=buscaNome(it.desc,1)[0];
- if(r){it.cod=r[1];it.conf=false}}
+ if(r){it.cod=r[1];it.conf=false;it.via='nome'}}
 function pdAnalisa(){
  const t=$('#ptxt').value;
  if(!t.trim()){pmsg('Cole o pedido, ou use Ler PDF ou Ler foto.',1);return}
@@ -1928,19 +2193,111 @@ async function pdCSVin(f){
   L.forEach(pdLiga);PD.itens=L;PD.origem='csv';PD.ok=false;PBQ={};pdsalva();pddraw();
   pmsg('✓ '+L.length+' itens lidos da planilha. Confira as associações e os preços.')}
  catch(e){pmsg('Não foi possível ler a planilha ('+esc(e.message)+'). Ela precisa estar em CSV, com uma linha por produto.',1)}}
+async function pdfLib(){
+ if(!window.pdfjsLib){await new Promise((ok,er)=>{const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs';sc.type='module';
+  sc.onload=ok;sc.onerror=()=>er(new Error('sem internet para baixar o leitor de PDF'));document.head.appendChild(sc)});
+  await new Promise(r=>setTimeout(r,300))}
+ const lib=window.pdfjsLib;if(!lib)throw new Error('o leitor de PDF não carregou');
+ lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+ return lib}
+function pgTotal(pgs,fmt){
+ for(let i=pgs.length-1;i>=0;i--){
+  const V=pgVisuais(pgs[i]);
+  for(let k=V.length-1;k>=0;k--){
+   const t=V[k].its.map(s=>s.t).join(' ');
+   if(!/TOTAL/i.test(H(t)))continue;
+   if(/TOTAL ?(ST|IPI|ICMS|IMPOST)/i.test(H(t)))continue;
+   const ns=(t.match(/[\d][\d.,]*/g)||[]).map(x=>nume(x,fmt)).filter(v=>v!=null&&v>0);
+   if(ns.length)return Math.max.apply(null,ns)}}
+ return 0}
 async function pdPDF(f){
  pmsg('Lendo o PDF…');
  try{
-  if(!window.pdfjsLib){await new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs';s.type='module';s.onload=ok;s.onerror=()=>er(new Error('sem internet para baixar o leitor de PDF'));document.head.appendChild(s)});
-   await new Promise(r=>setTimeout(r,300))}
-  const lib=window.pdfjsLib;if(!lib)throw new Error('leitor de PDF não carregou');
-  lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+  if(!idx.size)throw new Error('carregue a Grade do ERP antes de ler o pedido');
+  const lib=await pdfLib();
   const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
-  let txt='';
+  const pgs=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),c=await pg.getTextContent();
-   txt+=montaLinhas(c.items.map(s=>({x:s.transform[4],y:s.transform[5],t:s.str})))+'\n'}
-  $('#ptxt').value=txt.trim();pmsg('PDF lido. Toque em Analisar.')}
- catch(e){pmsg('Não foi possível ler o PDF ('+esc(e.message)+'). Copie o texto e cole no campo.',1)}}
+   let F=c.items.filter(s=>s.str&&s.str.trim()).map(s=>{const m=s.transform;
+    return {x:+m[4].toFixed(1),y:+m[5].toFixed(1),w:+(s.width||0).toFixed(1),t:s.str.trim(),g:Math.abs(m[0])<Math.abs(m[1])?1:0}});
+   const gir=F.filter(s=>s.g).length;
+   if(F.length&&gir>F.length*0.6)F=F.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
+   pgs.push(F)}
+  if(!pgs.some(p=>p.length))throw new Error('este PDF não tem texto: parece ser foto ou digitalização. Use "Ler foto".');
+  const cnpj=achaCNPJ(pgs[0]),lay=LAYS[cnpj],forn=(lay&&lay.nome)||achaForn(pgs[0],cnpj);
+  let itens=[],tabs=[],conf=0,err='',C0=null,fmt0=null;
+  pgs.forEach(F=>{if(!F.length)return;
+   let r=pgTabela(F,lay&&lay.cols&&lay.cols.length?lay.cols:null);
+   if(r.erro&&C0)r=pgTabelaCols(F,C0,fmt0);
+   if(r.erro){err=err||r.erro;return}
+   if(!C0){C0=r.C;fmt0=r.fmt}
+   tabs.push(r);if(r.ar)conf++;
+   itens=itens.concat(pgItens(r))});
+  if(!itens.length)throw new Error(err||'não reconheci a tabela de produtos neste PDF');
+  const fmt=(tabs[0]&&tabs[0].fmt)||'br',totPDF=pgTotal(pgs,fmt);
+  PLAST={cnpj:cnpj,forn:forn,tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:f.name||'pedido.pdf',novo:!lay};
+  pdAplica()}
+ catch(e){pmsg('Não consegui ler o PDF: '+esc(e.message)+'. Você ainda pode copiar o texto e colar no campo acima.',1)}}
+function pdAplica(){
+ const P=PLAST;if(!P)return;
+ const L=P.itens.map(i=>({desc:i.desc,q:i.q,pc:i.pc,ean:i.ean,un:i.un,codf:i.codf,tot:i.tot,bate:i.bate}));
+ if(PD.itens.length&&!confirm('Substituir os '+PD.itens.length+' itens atuais pelos '+L.length+' deste PDF?'))return;
+ PD.itens=[];PBQ={};
+ L.forEach(it=>pdLiga(it,P.cnpj));
+ PD.itens=L;PD.origem='pdf';PD.cnpj=P.cnpj;PD.ok=false;
+ if(!PD.forn&&P.forn)PD.forn=P.forn;
+ const soma=L.reduce((a,i)=>a+(i.q||0)*(i.pc||0),0);
+ const bateTot=P.tot&&Math.abs(soma-P.tot)<=Math.max(0.05,P.tot*0.01);
+ const linhasOk=L.filter(i=>i.bate).length;
+ const ligados=L.filter(i=>i.conf).length;
+ P.soma=soma;P.bateTot=bateTot;P.linhasOk=linhasOk;P.ligados=ligados;
+ // quando tudo confere e o fornecedor ja tem historico, dispensa a conferencia item a item
+ const lay=LAYS[P.cnpj];
+ const seguro=bateTot&&linhasOk===L.length&&lay&&lay.ok>=2&&ligados===L.length;
+ PD.ok=!!seguro;
+ pdsalva();pddraw();
+ $('#ptxt').value='';
+ pdResumo()}
+function pdReaplica(){
+ const P=PLAST;if(!P)return;
+ const L=P.itens.map(i=>({desc:i.desc,q:i.q,pc:i.pc,ean:i.ean,un:i.un,codf:i.codf,tot:i.tot,bate:i.bate}));
+ PD.itens=[];PBQ={};L.forEach(it=>pdLiga(it,P.cnpj));PD.itens=L;PD.origem='pdf';PD.cnpj=P.cnpj;
+ P.soma=L.reduce((a,i)=>a+(i.q||0)*(i.pc||0),0);
+ P.bateTot=P.tot&&Math.abs(P.soma-P.tot)<=Math.max(0.05,P.tot*0.01);
+ P.linhasOk=L.filter(i=>i.bate).length;P.ligados=L.filter(i=>i.conf).length;
+ pdsalva();pddraw();pdResumo()}
+function pdResumo(){
+ const P=PLAST;if(!P)return;
+ const L=PD.itens,lay=LAYS[P.cnpj];
+ let h='<div class="pdok'+(P.bateTot?' bom':'')+'">';
+ h+='<b>'+esc(P.forn||'fornecedor não identificado')+'</b> · '+L.length+(L.length===1?' item':' itens')
+  +(lay&&lay.nome?'':' <span class="hint" style="color:inherit">(confira o nome no campo Fornecedor antes de salvar)</span>')+'<br>';
+ h+=P.tot?(P.bateTot?'✔ Confere com o total do PDF ('+R(P.tot)+')':'⚠ Soma '+R(P.soma)+' · o PDF diz '+R(P.tot))
+        :'Soma '+R(P.soma)+' · o PDF não traz um total para conferir';
+ h+='<br>'+(P.linhasOk===L.length?'✔ Quantidade × preço fecha em todas as linhas'
+        :'⚠ '+(L.length-P.linhasOk)+' linha(s) com a conta fora');
+ h+='<br>'+(P.ligados===L.length?'✔ Todos os produtos reconhecidos'
+        :(P.ligados+' de '+L.length+' produtos reconhecidos — confira os marcados'));
+ if(lay)h+='<br><span class="hint" style="color:inherit">Layout deste fornecedor já conhecido ('+(lay.ok||0)+' acerto(s)).</span>';
+ else h+='<br><span class="hint" style="color:inherit">Primeira vez com este fornecedor: confira e salve o layout.</span>';
+ h+='</div><div class="btns"><button class="btn" data-pcol="1">Conferir as colunas</button>'
+  +'<button class="btn'+(P.bateTot?' pri':'')+'" data-play="1">Salvar o layout deste fornecedor</button></div>';
+ const m=$('#pmsg');if(m){m.className='';m.innerHTML=h}}
+function pdLaySalva(){
+ const P=PLAST;if(!P||!P.cnpj){pmsg('Não achei o CNPJ do fornecedor neste PDF, então não dá para guardar o layout.',1);return}
+ const t=P.tabs[0];if(!t)return;
+ const ant=LAYS[P.cnpj]||{ok:0,n:0};
+ const nome=(PD.forn||'').trim()||P.forn||ant.nome||'';
+ P.forn=nome;
+ LAYS[P.cnpj]={cnpj:P.cnpj,nome:nome,cols:t.C.map(c=>c.k),xs:t.C.map(c=>[c.x0,c.x1]),hd:t.C.map(c=>c.hd||''),
+  fmt:P.fmt,n:(ant.n||0)+1,ok:(ant.ok||0)+(P.bateTot&&P.linhasOk===P.itens.length?1:0),ts:Date.now()};
+ laysSalva();layEnvia(LAYS[P.cnpj]).catch(()=>{});
+ // o dicionário aprende os produtos já associados
+ let g=0;PD.itens.forEach(i=>{if(i.cod&&i.conf){dicGrava(P.cnpj,i);g++}});
+ dicSalva();dicEnvia(P.cnpj).catch(()=>{});
+ pmsg('✓ Layout de <b>'+esc(P.forn||P.cnpj)+'</b> guardado'+(g?' · '+g+' produtos no dicionário':'')+'. O próximo pedido deste fornecedor entra sozinho.');
+ setTimeout(pdResumo,2200)}
 async function pdFoto(f){
  pmsg('Lendo a imagem… pode levar alguns segundos.');
  try{
@@ -2244,7 +2601,8 @@ async function pdSalva(){
  if(PD.origem==='import'&&!PD.ok){pmsg('Este pedido veio de PDF ou texto. Marque <b>Conferi todos os itens</b> antes de salvar.',1);return}
  const T=pdTotais(),p={id:pdid(),ts:Date.now(),loja:PD.loja||LOJA||'',forn:PD.forn||'',itens:PD.itens.map(i=>({desc:i.desc,q:i.q,pc:i.pc,emb:pdEmb(i),cu:Math.round(pdUnit(i)*10000)/10000,cod:i.cod||'',ean:i.ean||'',un:i.un||'',conf:!!i.conf})),total:Math.round(T.v*100)/100,prazo:PD.prazo||'',status:'aberto',nuvem:false};
  PED.push(p);if(PED.length>200)PED=PED.slice(-200);LS.set('pedidos',PED);
- PD.itens.forEach(i=>{if(i.cod&&i.conf){PEDAS[H(i.desc)]=i.cod}});LS.set('pedas',PEDAS);
+ PD.itens.forEach(i=>{if(i.cod&&i.conf){PEDAS[H(i.desc)]=i.cod;dicGrava(PD.cnpj||'',i)}});LS.set('pedas',PEDAS);dicSalva();
+ if(PD.cnpj)dicEnvia(PD.cnpj).catch(()=>{});
  PD={forn:'',prazo:'',loja:LOJA||'',itens:[],origem:'manual',ok:false,edit:null};PBQ={};PBM='';PRS=[];pdsalva();
  const b=$('#pbm');if(b)b.value='';
  const f=$('#pforn');if(f)f.value='';
@@ -2564,6 +2922,19 @@ $('#pres').onclick=e=>{
 $('#pcop').onclick=async()=>{const t=$('#ptxt').value;if(!t.trim()){pmsg('Nada para copiar.',1);return}try{await navigator.clipboard.writeText(t);pmsg('Texto copiado. Cole aqui no chat para eu analisar.')}catch(e){$('#ptxt').focus();$('#ptxt').select();pmsg('Selecionei o texto: copie com Ctrl+C.')}};
 $('#pana').onclick=pdAnalisa;
 $('#ppdf').onclick=()=>{pmsg('Escolha o arquivo PDF…');$('#pfp').click()};
+$('#pmsg').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pcol],[data-play],[data-pvolta]'):null;if(!b)return;
+ if(b.dataset.play!=null){pdLaySalva();return}
+ if(b.dataset.pvolta!=null){pdReaplica();return}
+ if(b.dataset.pcol!=null){const m=$('#pmsg');if(!m)return;
+  m.className='';m.innerHTML=pdColDraw()+'<div class="btns"><button class="btn pri" data-play="1">Salvar o layout</button><button class="btn" data-pvolta="1">Voltar</button></div>'}};
+$('#pmsg').onchange=e=>{const i=e.target.dataset.pk;if(i==null||!PLAST||!PLAST.tabs[0])return;
+ PLAST.tabs[0].C[+i].k=e.target.value;
+ const cols=PLAST.tabs[0].C.map(c=>c.k);
+ let its=[];PLAST.tabs.forEach((t,k)=>{if(k>0&&t.C.length===cols.length)t.C.forEach((c,j)=>{c.k=cols[j]});its=its.concat(pgItens(t))});
+ PLAST.itens=its.length?its:pgItens(PLAST.tabs[0]);
+ const m=$('#pmsg');
+ m.innerHTML=pdColDraw()+'<p class="hint">'+PLAST.itens.length+' itens com estas colunas.</p>'
+  +'<div class="btns"><button class="btn pri" data-play="1">Salvar o layout</button><button class="btn" data-pvolta="1">Aplicar e voltar</button></div>'};
 $('#pfoto').onclick=()=>{pmsg('Escolha a imagem…');$('#pfi').click()};
 $('#pfp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdPDF(f)};
 $('#pfi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdFoto(f)};
@@ -2578,7 +2949,8 @@ $('#pedit').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[d
  if(t.pr!=null){PD.itens.splice(+t.pr,1);PD.edit=null;PBQ={};pdsalva();pddraw();return}
  if(t.pt!=null){const i=+t.pt;PBQ[i]=PBQ[i]!=null?null:(PD.itens[i].desc||'');if(PBQ[i]===null)delete PBQ[i];pddraw();return}
  if(t.pc!=null){const j=t.pc.indexOf('#'),i=+t.pc.slice(0,j),c=t.pc.slice(j+1);
-  PD.itens[i].cod=c;PD.itens[i].conf=true;PEDAS[H(PD.itens[i].desc)]=c;LS.set('pedas',PEDAS);delete PBQ[i];pdsalva();pddraw();return}};
+  PD.itens[i].cod=c;PD.itens[i].conf=true;PD.itens[i].via='manual';PEDAS[H(PD.itens[i].desc)]=c;LS.set('pedas',PEDAS);
+  dicGrava(PD.cnpj||'',PD.itens[i]);dicSalva();delete PBQ[i];pdsalva();pddraw();return}};
 $('#pedit').oninput=e=>{const t=e.target.dataset;
  if(t.pp!=null){
   const d=String(e.target.value).replace(/\D/g,'').replace(/^0+(?=\d{3})/,'').slice(0,9);
@@ -2744,8 +3116,25 @@ $('#bxml').onclick=buscaXml;$('#bck').onclick=copiaChave;
 if(!PD.itens||!PD.itens.length){PD.itens=[];PD.edit=null;PD.ok=false}else if(PD.edit&&!PD.itens.some(x=>x.id===PD.edit))PD.edit=null;
 params();draw();vdraw();pddraw();pdModo(PMODO,true);xetapa();ajustaFixa();
 window.addEventListener('resize',ajustaFixa);try{if(window.visualViewport)window.visualViewport.addEventListener('resize',ajustaFixa)}catch(e){}$('#pforn').value=PD.forn||'';if(!PD.loja&&LOJA)PD.loja=LOJA;przDraw();lojaDraw();nuvemDraw();aba(G?'ped':(logado()?'grade':'aj'));
-if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true)},1200)},800);
+if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true)},1200)},800);
 try{libBadge()}catch(e){}
+(async()=>{try{
+ const u=new URL(location.href);
+ if(!u.searchParams.has('share'))return;
+ history.replaceState({},'','./');
+ const c=await caches.open('kostta-share'),r=await c.match('/__compartilhado');
+ if(!r)return;
+ await c.delete('/__compartilhado');
+ const nome=decodeURIComponent(r.headers.get('x-nome')||'pedido.pdf'),b=await r.blob();
+ const f=new File([b],nome,{type:b.type||'application/pdf'});
+ aba('ped');
+ const bt=$('#pm-import');if(bt)bt.click();
+ try{window.scrollTo(0,0)}catch(e){}
+ if(/\.pdf$/i.test(nome)||b.type==='application/pdf')await pdPDF(f);
+ else if(/\.csv$/i.test(nome))await pdCSVin(f);
+ else if(/^image\//.test(b.type))await pdFoto(f);
+ else pmsg('Recebi "'+esc(nome)+'", mas só sei ler PDF, CSV e foto.',1)}
+catch(e){}})();
 </script>
 </body>
 </html>
