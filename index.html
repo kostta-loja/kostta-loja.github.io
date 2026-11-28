@@ -550,7 +550,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28d';
+const VER='2026.11.28e';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2397,8 +2397,15 @@ function itemBusca(i){
   +pbLinhas(rs,x=>'data-pc="'+i+'#'+esc(x[1])+'"',MOVEL?-1:PSEL,'→')
   +'</div>'+(MOVEL?'':'<p class="hint" style="margin:4px 0 0">↑ ↓ para escolher · Enter para associar</p>');
  presFlut('.pbi')}
+let PANC='#lbm';
 function presFlut(anc){
- const el=$('#pres'),lb=$(anc||'#lbm');if(!el||!lb)return;
+ if(anc)PANC=anc;
+ const el=$('#pres');if(!el)return;
+ let lb=$(PANC);
+ const mede=x=>{if(!x)return null;const r=x.getBoundingClientRect();return (r.width||r.height)?r:null};
+ if(!mede(lb)){const alt2=$('#lbm');if(mede(alt2)){lb=alt2;PANC='#lbm'}}
+ // sem conseguir medir, deixa a lista onde está: melhor fora de lugar do que sumida
+ if(!lb||!mede(lb)){el.className='flut';return}
  if(!el.innerHTML.trim()){el.className='';el.removeAttribute('style');el.style.display='';return}
  const r=lb.getBoundingClientRect(),H=window.innerHeight;
  el.className='flut';
@@ -2412,7 +2419,9 @@ function presFlut(anc){
  else{el.style.bottom='';el.style.top=(r.bottom+6)+'px';
   if(li)li.style.maxHeight=alt(abaixo)+'px'}}
 /* enquanto a busca do item está aberta, a lista do pedido sai da frente */
+function pbAncora(){const on=Object.keys(PBQ).length>0;PANC=on?'.pbi':'#lbm'}
 function pdListaOculta(){
+ pbAncora();
  const el=$('#plista'),on=Object.keys(PBQ).length>0;
  if(el)el.style.display=on?'none':'';
  const tp=$('#ptot');if(tp)tp.style.display=on?'none':''}
@@ -2958,7 +2967,9 @@ $('#pbm').oninput=e=>{PBM=e.target.value;PSEL=0;
  window.__pbm=setTimeout(()=>{pdBuscaDraw();aoTopo($('#pbm'),true)},300);
  if(MOVEL)window.__pbk=setTimeout(()=>{if(PRS.length&&String(PBM||'').trim().length>=3)fechaTeclado()},1100)};
 function fechaTeclado(){
- const b=$('#pbm');if(!b)return;
+ const a=document.activeElement;
+ const b=(a&&a.tagName==='INPUT')?a:$('#pbm');
+ if(!b)return;
  try{b.blur()}catch(e){}
  setTimeout(()=>{try{presFlut()}catch(e){}},220)}
 $('#pbm').onkeydown=e=>{
