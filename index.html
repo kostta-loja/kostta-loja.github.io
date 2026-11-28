@@ -413,22 +413,20 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <label class="kl">Fornecedor<input id="pforn" autocomplete="off" placeholder="Nome do fornecedor ou do vendedor"></label>
   <label class="kl">Prazo de pagamento<select id="pprz"></select></label>
   <label class="kl" id="lprz2" hidden>Outro prazo<input id="pprz2" autocomplete="off" placeholder="Digite o prazo combinado"></label>
-  <div class="seg" style="margin-top:12px"><button class="chip on" id="pm-manual">1 · Manual</button><button class="chip" id="pm-import">2 · PDF do fornecedor</button><button class="chip" id="pm-csv">3 · Planilha</button></div>
+  <div class="seg" style="margin-top:12px"><button class="chip on" id="pm-import">1 · PDF do fornecedor</button><button class="chip" id="pm-manual">2 · Manual</button></div>
   <div id="pp-manual">
     <div class="btns"><button class="btn pri" id="pcod">Ler código de barras</button></div>
     <input id="pfc" type="file" accept="image/*" capture="environment" hidden>
     <label class="kl fixa" id="lbm">Buscar na Grade por nome ou código<input id="pbm" autocomplete="off" placeholder="Ex.: trident melancia ou 7622300847760"></label>
   </div>
-  <div id="pp-csv" hidden>
-    <p class="hint">Jeito mais seguro de importar: peça ao vendedor o pedido em <b>Excel ou CSV</b> e salve como CSV. O arquivo deve ter uma linha por produto, com colunas de descrição, quantidade e preço (código de barras e código interno são bem-vindos).</p>
-    <div class="btns"><button class="btn pri" id="pcsvb">Escolher planilha (CSV)</button></div>
-    <input id="pfcsv" type="file" accept=".csv,.txt,text/csv" hidden>
-  </div>
   <div id="pp-import" hidden>
-    <div class="aviso"><b>Como funciona:</b> o app lê a tabela do PDF e confere a conta de cada linha contra o total do pedido. Quando tudo fecha, os itens entram prontos. <b>Na primeira vez com um fornecedor, confira as colunas e salve o layout</b> — dali em diante os pedidos dele entram sozinhos. Se a conta não fechar, o app avisa.</div>
-    <p id="pviad" class="hint"></p>
-    <label class="kl">Ou cole a conversa / a lista de itens<textarea id="ptxt" class="ta" rows="5" placeholder="Um produto por linha. Ex.: 10 cx Arroz Parbo Copagro 1kg 28,90"></textarea></label>
-    <div class="btns"><button class="btn pri" id="ppdf">Ler PDF do fornecedor</button><button class="btn" id="pana">Analisar texto colado</button><button class="btn" id="pfoto">Ler foto</button><button class="btn" id="pcop">Copiar texto para suporte</button></div>
+    <p id="pviad" class="hint" style="margin-top:4px"></p>
+    <div class="btns"><button class="btn pri" id="ppdf">Ler PDF do fornecedor</button></div>
+    <p class="hint" style="margin:6px 0 0"><button class="chip" id="pmais2">não deu certo?</button></p>
+    <div id="pp-txt" hidden>
+      <label class="kl">Cole a lista de itens<textarea id="ptxt" class="ta" rows="5" placeholder="Um produto por linha. Ex.: 10 cx Arroz Parbo Copagro 1kg 28,90"></textarea></label>
+      <div class="btns"><button class="btn" id="pana">Analisar texto colado</button><button class="btn" id="pfoto">Ler foto do pedido</button><button class="btn" id="pcop">Copiar para suporte</button></div>
+    </div>
     <input id="pfp" type="file" accept="application/pdf,.pdf" hidden><input id="pfi" type="file" accept="image/*" hidden>
   </div>
   <p id="pmsg" class="hint"></p>
@@ -553,7 +551,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28i';
+const VER='2026.11.28j';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2350,13 +2348,16 @@ async function pdFoto(f){
   if(!t)throw new Error('nada reconhecido');
   $('#ptxt').value=t;pmsg('Imagem lida. Confira o texto e toque em Analisar.')}
  catch(e){pmsg('Não foi possível ler a imagem ('+esc(e.message)+'). Digite os itens no campo.',1)}}
-let PMODO=LS.get('pmodo','manual'),PBM='',PSEL=0,PRS=[],PDET='';
+let PMODO=LS.get('pmodo','import'),PBM='',PSEL=0,PRS=[],PDET='';
 function pdModo(m,quieto){
  if(!quieto&&m!==PMODO&&PD.itens.length){
   if(!confirm('Trocar de modo apaga os '+PD.itens.length+' itens em edição. Continuar?'))return;
   PD.itens=[];PBQ={};pdsalva();pddraw()}
+ if(m==='csv')m='import';
  PMODO=m;LS.set('pmodo',PMODO);
- ['manual','csv','import'].forEach(k=>{$('#pm-'+k).classList.toggle('on',k===PMODO);$('#pp-'+k).hidden=k!==PMODO});
+ ['manual','import'].forEach(k=>{const b=$('#pm-'+k),p=$('#pp-'+k);
+  if(b)b.classList.toggle('on',k===PMODO);if(p)p.hidden=k!==PMODO});
+ const tx=$('#pp-txt');if(tx&&PMODO!=='import')tx.hidden=true;
  pddraw();pmsg('')}
 function aoTopo(el,alto){
  if(!el)return;
@@ -2641,7 +2642,7 @@ function pddraw(){
  if(ed)ed.innerHTML=i>=0?pdCartao(PD.itens[i],i):'';
  const outros=PD.itens.map((x,k)=>[x,k]).filter(([x])=>x.id!==PD.edit).sort((a,b)=>pdOrdena(a[0],b[0]));
  el.innerHTML=outros.length?'<div class="plinhas">'+outros.map(([x,k])=>pdLinha(x,k)).join('')+'</div>'
-  :(PD.itens.length?'':'<p class="hint">Nenhum item. Leia o código de barras, busque o produto pelo nome ou use os modos Planilha e PDF/texto.</p>');
+  :(PD.itens.length?'':'<p class="hint">Nenhum item ainda. Use <b>Ler PDF do fornecedor</b>, ou passe para o modo <b>Manual</b> para ler o código de barras e buscar na Grade.</p>');
  ptotDraw();
  try{pdListaOculta()}catch(e){}
  const hs=$('#phist');if(!hs)return;
@@ -3001,11 +3002,13 @@ $('#pforn').oninput=e=>{PD.forn=e.target.value.trim().slice(0,60);PD.fornok=true
 $('#pprz').onchange=e=>{PD.prazo=e.target.value;pdsalva()};
 $('#pprz2').oninput=e=>{PD.prazo=e.target.value.trim().slice(0,40);pdsalva()};
 try{const pv=$('#pviad');if(pv)pv.innerHTML=IOS
- ?'<b>No iPhone:</b> no WhatsApp, toque no PDF → <b>Compartilhar</b> → <b>Salvar em Arquivos</b>. Depois volte aqui e use <b>Ler PDF do fornecedor</b>. O iPhone não deixa o aplicativo aparecer direto na lista de compartilhamento.'
+ ?'<b>No iPhone:</b> no WhatsApp, toque no PDF → <b>Compartilhar</b> → <b>Salvar em Arquivos</b>. Depois volte aqui e toque em <b>Ler PDF do fornecedor</b>.'
  :'<b>Atalho:</b> no WhatsApp, segure o PDF → <b>Compartilhar</b> → <b>Kostta Loja</b>. O app abre já lendo o pedido.'}catch(e){}
-$('#pm-manual').onclick=()=>pdModo('manual');$('#pm-csv').onclick=()=>pdModo('csv');$('#pm-import').onclick=()=>pdModo('import');
-$('#pcsvb').onclick=()=>{pmsg('Escolha o arquivo CSV…');$('#pfcsv').click()};
-$('#pfcsv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdCSVin(f)};
+$('#pm-manual').onclick=()=>pdModo('manual');$('#pm-import').onclick=()=>pdModo('import');
+$('#pmais2').onclick=()=>{const d=$('#pp-txt');if(!d)return;d.hidden=!d.hidden;
+ $('#pmais2').textContent=d.hidden?'não deu certo?':'esconder';
+ if(!d.hidden)try{d.scrollIntoView({block:'center'})}catch(e){}};
+
 $('#pcod').onclick=()=>{pmsg('Abrindo a câmera…');$('#pfc').click()};
 $('#pfc').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdCodigo(f)};
 $('#pbm').onfocus=()=>{marcaFoco($('#pbm'));aoTopo($('#pbm'),true)};
@@ -3069,7 +3072,7 @@ $('#pmsg').onchange=e=>{const i=e.target.dataset.pk;if(i==null||!PLAST||!PLAST.t
   +'<div class="btns"><button class="btn pri" data-play="1">Salvar o layout</button><button class="btn" data-pvolta="1">Aplicar e voltar</button></div>'};
 $('#pfoto').onclick=()=>{pmsg('Escolha a imagem…');$('#pfi').click()};
 $('#pfp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdPDF(f)};
-$('#pfi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdFoto(f)};
+$('#pfi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){const d=$('#pp-txt');if(d)d.hidden=false;pdFoto(f)}};
 $('#psalva').onclick=pdSalva;$('#pesp').onclick=()=>pdShare(-1);$('#pcsv').onclick=pdCSV;
 $('#pzera').onclick=()=>{if(!PD.itens.length)return;PD.itens=[];PD.ok=false;PBQ={};pdsalva();pddraw();pmsg('Itens apagados.')};
 $('#pedit').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[data-pt],[data-pc],[data-pok2],[data-pult]'):null,t=(al&&al.dataset)||e.target.dataset;
