@@ -382,6 +382,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
 </section>
 <section id="res"></section>
 </div>
+<div id="pres"></div>
 <div id="shbg" class="shbg" hidden></div>
 <div id="sheet" class="sheet" hidden></div>
 <div class="view" id="v-vend">
@@ -415,7 +416,6 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <div class="btns"><button class="btn pri" id="pcod">Ler código de barras</button></div>
     <input id="pfc" type="file" accept="image/*" capture="environment" hidden>
     <label class="kl fixa" id="lbm">Buscar na Grade por nome ou código<input id="pbm" autocomplete="off" placeholder="Ex.: trident melancia ou 7622300847760"></label>
-    <div id="pres"></div>
   </div>
   <div id="pp-csv" hidden>
     <p class="hint">Jeito mais seguro de importar: peça ao vendedor o pedido em <b>Excel ou CSV</b> e salve como CSV. O arquivo deve ter uma linha por produto, com colunas de descrição, quantidade e preço (código de barras e código interno são bem-vindos).</p>
@@ -550,7 +550,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28c';
+const VER='2026.11.28d';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2399,7 +2399,7 @@ function itemBusca(i){
  presFlut('.pbi')}
 function presFlut(anc){
  const el=$('#pres'),lb=$(anc||'#lbm');if(!el||!lb)return;
- if(!el.innerHTML||!el.querySelector('.plist')){el.className='';el.removeAttribute('style');return}
+ if(!el.innerHTML.trim()){el.className='';el.removeAttribute('style');el.style.display='';return}
  const r=lb.getBoundingClientRect(),H=window.innerHeight;
  el.className='flut';
  el.style.left=r.left+'px';el.style.width=r.width+'px';
@@ -2407,11 +2407,15 @@ function presFlut(anc){
  const alt=h=>Math.max(150,Math.min(h,H*0.52));
  const li=el.querySelector('.plist');
  if(abaixo<190&&acima>abaixo){                      // não cabe embaixo: abre para cima
-  const a=alt(acima);
   el.style.top='';el.style.bottom=(H-r.top+6)+'px';
-  if(li)li.style.maxHeight=a+'px'}
+  if(li)li.style.maxHeight=alt(acima)+'px'}
  else{el.style.bottom='';el.style.top=(r.bottom+6)+'px';
   if(li)li.style.maxHeight=alt(abaixo)+'px'}}
+/* enquanto a busca do item está aberta, a lista do pedido sai da frente */
+function pdListaOculta(){
+ const el=$('#plista'),on=Object.keys(PBQ).length>0;
+ if(el)el.style.display=on?'none':'';
+ const tp=$('#ptot');if(tp)tp.style.display=on?'none':''}
 try{let rp=0;const rec=()=>{if(rp)return;rp=requestAnimationFrame(()=>{rp=0;try{presFlut()}catch(e){}})};
  window.addEventListener('scroll',rec,{passive:true});window.addEventListener('resize',rec)}catch(e){}
 async function pdCodigo(f){
@@ -2529,7 +2533,14 @@ function ocLinha(o){return '<div class="ocd"><div class="l1"><span class="nm">'+
 function ocOrdena(O){return O.slice().sort((a,b)=>(OCG[a.t]-OCG[b.t])||H(a.n).localeCompare(H(b.n)))}
 const OCT={custo:['Custo acima','c-bad'],qtd:['Quantidade','c-warn'],extra:['Verifique o EAN','c-warn'],novo:['Item a mais','c-ok'],falta:['Não entregue','c-bad'],nenhum:['Nota × pedido','c-bad'],dupl:['Repetido','c-warn'],troca:['Substituição','c-warn'],ok:['Entregue','c-ok']};
 function pdid(){return 'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function pdOrdena(a,b){return H(a.desc).localeCompare(H(b.desc))}
+function pdOrdena(a,b){
+ // 0 = sem produto · 1 = só palpite · 2 = confirmado; depois, a ordem do arquivo
+ const nv=x=>!x.cod?0:(x.conf?2:1);
+ const fa=nv(a),fb=nv(b);
+ if(fa!==fb)return fa-fb;
+ if(PD.origem==='pdf'||PD.origem==='csv'){const ia=PD.itens.indexOf(a),ib=PD.itens.indexOf(b);
+  if(ia>=0&&ib>=0)return ia-ib}
+ return H(a.desc).localeCompare(H(b.desc))}
 function pdCartao(it,i){
  const r=it.cod?byCod.get(it.cod):null,ce=pdCusto(r),emb=pdEmb(it),cu=pdUnit(it),
   dv=(ce>0&&cu>0)?cu/ce-1:null,lucro=(r&&r[3]>0&&cu>0)?(1-cu/r[3])*100:null;
@@ -2576,6 +2587,7 @@ function pddraw(){
  el.innerHTML=outros.length?'<div class="plinhas">'+outros.map(([x,k])=>pdLinha(x,k)).join('')+'</div>'
   :(PD.itens.length?'':'<p class="hint">Nenhum item. Leia o código de barras, busque o produto pelo nome ou use os modos Planilha e PDF/texto.</p>');
  ptotDraw();
+ try{pdListaOculta()}catch(e){}
  const hs=$('#phist');if(!hs)return;
  if(!PED.length){hs.innerHTML='<p class="hint">Nenhum pedido salvo ainda.</p>';return}
  const ST2={aberto:['Aberto','c-info'],conf:['Aguardando NF','c-warn'],nf:['NF emitida','c-info'],recebido:['Recebido','c-ok']};
@@ -3003,6 +3015,7 @@ $('#pedit').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[d
   if(abrir)PBQ[i]='';
   pddraw();
   const el=$('#pres');if(el){el.innerHTML='';presFlut()}
+  pdListaOculta();
   if(abrir)setTimeout(()=>{const c=$('.pbi');
    if(c){try{c.scrollIntoView({block:'center',behavior:'smooth'})}catch(e2){}c.focus()}
    setTimeout(()=>itemBusca(i),160)},40);
@@ -3020,7 +3033,7 @@ $('#pedit').oninput=e=>{const t=e.target.dataset;
   PD.itens[+t.pp].pc=e.target.value?num(e.target.value):0;pdAtualiza(+t.pp);return}
  if(t.pq!=null){const v=num(e.target.value);PD.itens[+t.pq].q=v>0?v:0;pdAtualiza(+t.pq);return}
  if(t.pe2!=null){const n=parseInt(String(e.target.value).replace(/\D/g,''),10);PD.itens[+t.pe2].emb=n>0?n:0;pdAtualiza(+t.pe2);return}
- if(t.pb!=null){const i=+t.pb;PBQ[i]=e.target.value;PSEL=0;
+ if(t.pb!=null){const i=+t.pb;PBQ[i]=e.target.value;PSEL=0;pdListaOculta();
   clearTimeout(window.__pb);window.__pb=setTimeout(()=>{itemBusca(i);
    if(MOVEL&&PRS.length&&String(PBQ[i]||'').trim().length>=3)fechaTeclado()},260)}};
 $('#pedit').onkeydown=e=>{
