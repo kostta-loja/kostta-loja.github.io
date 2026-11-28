@@ -424,6 +424,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   </div>
   <div id="pp-import" hidden>
     <div class="aviso"><b>Como funciona:</b> o app lê a tabela do PDF e confere a conta de cada linha contra o total do pedido. Quando tudo fecha, os itens entram prontos. <b>Na primeira vez com um fornecedor, confira as colunas e salve o layout</b> — dali em diante os pedidos dele entram sozinhos. Se a conta não fechar, o app avisa.</div>
+    <p id="pviad" class="hint"></p>
     <label class="kl">Ou cole a conversa / a lista de itens<textarea id="ptxt" class="ta" rows="5" placeholder="Um produto por linha. Ex.: 10 cx Arroz Parbo Copagro 1kg 28,90"></textarea></label>
     <div class="btns"><button class="btn pri" id="ppdf">Ler PDF do fornecedor</button><button class="btn" id="pana">Analisar texto colado</button><button class="btn" id="pfoto">Ler foto</button><button class="btn" id="pcop">Copiar texto para suporte</button></div>
     <input id="pfp" type="file" accept="application/pdf,.pdf" hidden><input id="pfi" type="file" accept="image/*" hidden>
@@ -550,7 +551,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28e';
+const VER='2026.11.28f';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2407,14 +2408,15 @@ function presFlut(anc){
  // sem conseguir medir, deixa a lista onde está: melhor fora de lugar do que sumida
  if(!lb||!mede(lb)){el.className='flut';return}
  if(!el.innerHTML.trim()){el.className='';el.removeAttribute('style');el.style.display='';return}
- const r=lb.getBoundingClientRect(),H=window.innerHeight;
+ const r=lb.getBoundingClientRect();
+ const vv=window.visualViewport,H=vv?vv.height:(window.innerHeight||600),top0=vv?(vv.offsetTop||0):0;
  el.className='flut';
  el.style.left=r.left+'px';el.style.width=r.width+'px';
- const abaixo=H-r.bottom-74,acima=r.top-12;
+ const abaixo=(top0+H)-r.bottom-16,acima=r.top-top0-12;
  const alt=h=>Math.max(150,Math.min(h,H*0.52));
  const li=el.querySelector('.plist');
  if(abaixo<190&&acima>abaixo){                      // não cabe embaixo: abre para cima
-  el.style.top='';el.style.bottom=(H-r.top+6)+'px';
+  el.style.top='';el.style.bottom=(window.innerHeight-r.top+6)+'px';
   if(li)li.style.maxHeight=alt(acima)+'px'}
  else{el.style.bottom='';el.style.top=(r.bottom+6)+'px';
   if(li)li.style.maxHeight=alt(abaixo)+'px'}}
@@ -2426,7 +2428,9 @@ function pdListaOculta(){
  if(el)el.style.display=on?'none':'';
  const tp=$('#ptot');if(tp)tp.style.display=on?'none':''}
 try{let rp=0;const rec=()=>{if(rp)return;rp=requestAnimationFrame(()=>{rp=0;try{presFlut()}catch(e){}})};
- window.addEventListener('scroll',rec,{passive:true});window.addEventListener('resize',rec)}catch(e){}
+ window.addEventListener('scroll',rec,{passive:true});window.addEventListener('resize',rec);
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',rec);
+  window.visualViewport.addEventListener('scroll',rec)}}catch(e){}
 async function pdCodigo(f){
  pmsg('Lendo o código…');
  try{
@@ -2944,6 +2948,9 @@ $('#ploja').onchange=e=>{PD.loja=e.target.value;pdsalva()};
 $('#pforn').oninput=e=>{PD.forn=e.target.value.trim().slice(0,60);pdsalva()};
 $('#pprz').onchange=e=>{PD.prazo=e.target.value;pdsalva()};
 $('#pprz2').oninput=e=>{PD.prazo=e.target.value.trim().slice(0,40);pdsalva()};
+try{const pv=$('#pviad');if(pv)pv.innerHTML=IOS
+ ?'<b>No iPhone:</b> no WhatsApp, toque no PDF → <b>Compartilhar</b> → <b>Salvar em Arquivos</b>. Depois volte aqui e use <b>Ler PDF do fornecedor</b>. O iPhone não deixa o aplicativo aparecer direto na lista de compartilhamento.'
+ :'<b>Atalho:</b> no WhatsApp, segure o PDF → <b>Compartilhar</b> → <b>Kostta Loja</b>. O app abre já lendo o pedido.'}catch(e){}
 $('#pm-manual').onclick=()=>pdModo('manual');$('#pm-csv').onclick=()=>pdModo('csv');$('#pm-import').onclick=()=>pdModo('import');
 $('#pcsvb').onclick=()=>{pmsg('Escolha o arquivo CSV…');$('#pfcsv').click()};
 $('#pfcsv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdCSVin(f)};
