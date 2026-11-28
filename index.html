@@ -550,7 +550,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28b';
+const VER='2026.11.28c';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2357,31 +2357,61 @@ function pdAdd(r,q,pc){
   try{el.click&&el.click()}catch(e){}
   try{el.select()}catch(e){}
   marcaFoco(el);aoTopo(el)}}
+function pbProcura(q){
+ let rs=[];const d=/^[\d\s.\-]+$/.test(q)?q.replace(/\D/g,''):'';
+ if(d.length>=3){for(const c of cands({cT:d,cE:d})){if(idx.has(c)){rs=[idx.get(c)];break}}
+  if(!rs.length&&byCod.has(d))rs=[byCod.get(d)]}
+ if(!rs.length)rs=buscaNome(q,toks(q).length<=1?24:12);
+ return rs}
+function pbLinhas(rs,attr,sel,sinal){
+ return rs.map((x,i)=>{const hi=histItem(x[1],x[0],LOJA);
+  return '<button class="pbr'+(sel===i?' on':'')+'" '+attr(x)+'><span class="pbn">'+esc(x[2])+'</span>'
+   +'<span class="pbm2">cód. '+esc(x[1])+' · '+R(x[3])+(hi?' · <b style="color:var(--tx)">'+histResumo(hi)+'</b>':'')
+   +(soNum(x[0])?'<br><span class="ean">'+esc(soNum(x[0]))+'</span>':'')+'</span>'
+   +'<span class="pbp">'+(sinal||'+')+'</span></button>'}).join('')}
 function pdBuscaDraw(){
  const el=$('#pres');if(!el)return;
  const q=PBM.trim();
  if(!q){el.innerHTML='';presFlut();return}
  if(!idx.size){el.innerHTML='<p class="hint err">Carregue a Grade primeiro.</p>';presFlut();return}
- let rs=[];const d=/^[\d\s.\-]+$/.test(q)?q.replace(/\D/g,''):'';
- if(d.length>=3){for(const c of cands({cT:d,cE:d})){if(idx.has(c)){rs=[idx.get(c)];break}}
-  if(!rs.length&&byCod.has(d))rs=[byCod.get(d)]}
- if(!rs.length)rs=buscaNome(q,toks(q).length<=1?24:12);
+ const rs=pbProcura(q);
  PRS=rs;if(PSEL>=rs.length)PSEL=0;
  if(!rs.length){el.innerHTML='<p class="hint">Nada encontrado na Grade. Tente uma palavra só, como <b>vidrex</b>.</p>';presFlut();return}
  el.innerHTML='<div class="plist">'
   +'<div class="pbtop"><span>'+(rs.length===1?'1 produto. Toque para incluir.':rs.length+' produtos. Role e toque.')+'</span>'+(MOVEL?'<button class="chip" data-pfk="1">ver a lista inteira</button>':'')+'</div>'
-  +rs.map((x,i)=>{const hi=histItem(x[1],x[0],LOJA);
-   return '<button class="pbr'+(!MOVEL&&i===PSEL?' on':'')+'" data-pa="'+esc(x[1])+'"><span class="pbn">'+esc(x[2])+'</span><span class="pbm2">cód. '+esc(x[1])+' · '+R(x[3])+(hi?' · <b style="color:var(--tx)">'+histResumo(hi)+'</b>':'')+(soNum(x[0])?'<br><span class="ean">'+esc(soNum(x[0]))+'</span>':'')+'</span><span class="pbp">+</span></button>'}).join('')
+  +pbLinhas(rs,x=>'data-pa="'+esc(x[1])+'"',MOVEL?-1:PSEL)
   +'</div>'+(MOVEL?'':'<p class="hint" style="margin:4px 0 0">↑ ↓ para escolher · Enter para adicionar</p>');
  presFlut()}
-function presFlut(){
- const el=$('#pres'),lb=$('#lbm');if(!el||!lb)return;
+/* mesma lista, agora para associar um item do PDF a um produto da Grade */
+function itemBusca(i){
+ const el=$('#pres'),it=PD.itens[i];if(!el||!it)return;
+ if(PBQ[i]==null){el.innerHTML='';presFlut();return}
+ const q=String(PBQ[i]||'').trim(),rs=pbProcura(q||it.desc);
+ PRS=rs;if(PSEL>=rs.length)PSEL=0;
+ if(!idx.size){el.innerHTML='<p class="hint err">Carregue a Grade primeiro.</p>';presFlut('.pbi');return}
+ if(!rs.length){el.innerHTML='<p class="hint">Nada encontrado'+(q?' para <b>'+esc(q)+'</b>':' para o nome do PDF')+'. Tente uma palavra só.</p>';presFlut('.pbi');return}
+ el.innerHTML='<div class="plist">'
+  +'<div class="pbtop"><span>'+(q?(rs.length===1?'1 produto. Toque para associar.':rs.length+' produtos. Role e toque.')
+    :'Parecidos com <b>'+esc(it.desc.slice(0,34))+'</b>')+'</span>'
+   +(MOVEL?'<button class="chip" data-pfk="1">ver a lista inteira</button>':'')+'</div>'
+  +pbLinhas(rs,x=>'data-pc="'+i+'#'+esc(x[1])+'"',MOVEL?-1:PSEL,'→')
+  +'</div>'+(MOVEL?'':'<p class="hint" style="margin:4px 0 0">↑ ↓ para escolher · Enter para associar</p>');
+ presFlut('.pbi')}
+function presFlut(anc){
+ const el=$('#pres'),lb=$(anc||'#lbm');if(!el||!lb)return;
  if(!el.innerHTML||!el.querySelector('.plist')){el.className='';el.removeAttribute('style');return}
- const r=lb.getBoundingClientRect();
+ const r=lb.getBoundingClientRect(),H=window.innerHeight;
  el.className='flut';
- el.style.left=r.left+'px';el.style.width=r.width+'px';el.style.top=(r.bottom+6)+'px';
+ el.style.left=r.left+'px';el.style.width=r.width+'px';
+ const abaixo=H-r.bottom-74,acima=r.top-12;
+ const alt=h=>Math.max(150,Math.min(h,H*0.52));
  const li=el.querySelector('.plist');
- if(li)li.style.maxHeight=Math.max(160,Math.min(window.innerHeight-r.bottom-80,window.innerHeight*0.52))+'px'}
+ if(abaixo<190&&acima>abaixo){                      // não cabe embaixo: abre para cima
+  const a=alt(acima);
+  el.style.top='';el.style.bottom=(H-r.top+6)+'px';
+  if(li)li.style.maxHeight=a+'px'}
+ else{el.style.bottom='';el.style.top=(r.bottom+6)+'px';
+  if(li)li.style.maxHeight=alt(abaixo)+'px'}}
 try{let rp=0;const rec=()=>{if(rp)return;rp=requestAnimationFrame(()=>{rp=0;try{presFlut()}catch(e){}})};
  window.addEventListener('scroll',rec,{passive:true});window.addEventListener('resize',rec)}catch(e){}
 async function pdCodigo(f){
@@ -2516,10 +2546,7 @@ function pdCartao(it,i){
    h+='<div class="vc '+(d==null?'n':d>0.001?'c-bad':d<-0.001?'c-ok':'n')+'">'+(cuN>0?'':'<button class="chip" data-pult="'+i+'#'+hi.ult.cu.toFixed(4)+'" style="float:right;margin-left:8px">repetir '+R(hi.ult.cu)+'</button>')+'Última compra '+R(hi.ult.cu)+' há '+hi.dias+(hi.dias===1?' dia':' dias')
     +(hi.ult.loja?' · '+esc(hi.ult.loja):'')+(d!=null?' · agora '+dpc(d):'')
     +'<br><small style="color:var(--mut)">repõe '+nfmt(Math.round(hi.volMed*10)/10)+' un por entrega · '+hi.n+(hi.n===1?' compra':' compras')+(hi.intervalo?' · a cada '+hi.intervalo+' dias':'')+'</small></div>'}}
- if(PBQ[i]!=null){const q=String(PBQ[i]||'').trim(),rs=buscaNome(q||it.desc,6);
-  h+='<div class="pbusca"><input class="pbi" data-pb="'+i+'" value="'+esc(PBQ[i]||'')+'" placeholder="digite o nome ou o código" autocomplete="off" enterkeyhint="search">'
-   +(q?'':'<p class="hint" style="margin:4px 0 2px">Sugestões para <b>'+esc(it.desc)+'</b> — ou digite para procurar outro.</p>')
-   +(rs.length?rs.map(x=>'<button class="chip" style="display:block;margin:5px 0;text-align:left" data-pc="'+i+'#'+esc(x[1])+'">'+esc(x[1])+' · '+esc(x[2])+' · '+R(x[3])+'</button>').join(''):'<p class="hint">Nada encontrado'+(q?' para "'+esc(q)+'"':'')+'.</p>')+'</div>'}
+ if(PBQ[i]!=null)h+='<div class="pbusca"><input class="pbi" data-pb="'+i+'" value="'+esc(PBQ[i]||'')+'" placeholder="nome ou código do produto" autocomplete="off" enterkeyhint="search" inputmode="search"></div>';
  h+='<div class="btns"><button class="btn pri" data-pok2="'+i+'">Concluir item</button></div>';
  return h+'</div>'}
 function pdLinha(it,i){
@@ -2582,7 +2609,7 @@ function pdAtualiza(i){
  const cu=pdUnit(it),emb=pdEmb(it),el=$('#pcu');
  if(el)el.innerHTML=(emb>1&&it.pc>0)?'custo unitário <b>'+R(cu)+'</b>':''}
 function pdFim(){
- PD.edit=null;pdsalva();pddraw();
+ PD.edit=null;PBQ={};PRS=[];const pr0=$('#pres');if(pr0){pr0.innerHTML='';presFlut()}pdsalva();pddraw();
  const b=$('#pbm');
  if(b){
   try{b.scrollIntoView({block:'center'})}catch(e){}
@@ -2903,6 +2930,17 @@ $('#pcod').onclick=()=>{pmsg('Abrindo a câmera…');$('#pfc').click()};
 $('#pfc').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdCodigo(f)};
 $('#pbm').onfocus=()=>{marcaFoco($('#pbm'));aoTopo($('#pbm'),true)};
 $('#pbm').onblur=()=>setTimeout(()=>{if(ULT&&ULT.contains&&ULT.contains($('#pbm')))marcaFoco(null)},50);
+try{document.addEventListener('keydown',e=>{
+ const el=e.target;if(!el||!el.classList||!el.classList.contains('pbi'))return;
+ const i=+el.dataset.pb;
+ if(e.key==='Escape'){e.preventDefault();delete PBQ[i];const p=$('#pres');if(p){p.innerHTML='';presFlut()}pddraw();return}
+ if(!PRS.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+  PSEL=(PSEL+(e.key==='ArrowDown'?1:PRS.length-1))%PRS.length;itemBusca(i);
+  const sl=$('#pres .pbr.on');if(sl&&sl.scrollIntoView)sl.scrollIntoView({block:'nearest'});return}
+ if(e.key==='Enter'){e.preventDefault();const r=PRS[PSEL];
+  if(r){const b=$('#pres .pbr.on')||$('#pres .pbr');
+   if(b)b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}})}catch(e){}
 $('#pbm').oninput=e=>{PBM=e.target.value;PSEL=0;
  clearTimeout(window.__pbm);clearTimeout(window.__pbk);
  window.__pbm=setTimeout(()=>{pdBuscaDraw();aoTopo($('#pbm'),true)},300);
@@ -2918,6 +2956,17 @@ $('#pbm').onkeydown=e=>{
 $('#pres').onclick=e=>{
  const fk=e.target.closest?e.target.closest('[data-pfk]'):null;
  if(fk){fechaTeclado();return}
+ // associar um item do PDF a um produto da Grade
+ const as=e.target.closest?e.target.closest('[data-pc]'):null;
+ if(as){const v=as.dataset.pc,j=v.indexOf('#'),i=+v.slice(0,j),cod=v.slice(j+1);
+  const it=PD.itens[i];
+  if(it&&byCod.has(cod)){
+   it.cod=cod;it.conf=true;it.via='manual';PEDAS[H(it.desc)]=cod;LS.set('pedas',PEDAS);
+   dicGrava(PD.cnpj||'',it);dicSalva();
+   delete PBQ[i];PRS=[];PSEL=0;
+   const pr=$('#pres');if(pr){pr.innerHTML='';presFlut()}
+   pdsalva();pddraw()}
+  return}
  const b=e.target.closest?e.target.closest('[data-pa]'):null,c=(b&&b.dataset.pa)||e.target.dataset.pa;
  if(c&&byCod.has(c)){pdAdd(byCod.get(c));PBM='';$('#pbm').value='';PRS=[];pdBuscaDraw()}};
 $('#pcop').onclick=async()=>{const t=$('#ptxt').value;if(!t.trim()){pmsg('Nada para copiar.',1);return}try{await navigator.clipboard.writeText(t);pmsg('Texto copiado. Cole aqui no chat para eu analisar.')}catch(e){$('#ptxt').focus();$('#ptxt').select();pmsg('Selecionei o texto: copie com Ctrl+C.')}};
@@ -2949,13 +2998,20 @@ $('#pedit').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[d
  if(t.pok2!=null){pdFim();return}
  if(t.pr!=null){PD.itens.splice(+t.pr,1);PD.edit=null;PBQ={};pdsalva();pddraw();return}
  if(t.pt!=null){const i=+t.pt;
-  if(PBQ[i]!=null)delete PBQ[i];else PBQ[i]='';
+  const abrir=PBQ[i]==null;
+  PBQ={};PSEL=0;
+  if(abrir)PBQ[i]='';
   pddraw();
-  if(PBQ[i]!=null)setTimeout(()=>{const el=$('.pbi');if(el){el.focus();try{el.setSelectionRange(99,99)}catch(e){}}},40);
+  const el=$('#pres');if(el){el.innerHTML='';presFlut()}
+  if(abrir)setTimeout(()=>{const c=$('.pbi');
+   if(c){try{c.scrollIntoView({block:'center',behavior:'smooth'})}catch(e2){}c.focus()}
+   setTimeout(()=>itemBusca(i),160)},40);
   return}
  if(t.pc!=null){const j=t.pc.indexOf('#'),i=+t.pc.slice(0,j),c=t.pc.slice(j+1);
   PD.itens[i].cod=c;PD.itens[i].conf=true;PD.itens[i].via='manual';PEDAS[H(PD.itens[i].desc)]=c;LS.set('pedas',PEDAS);
-  dicGrava(PD.cnpj||'',PD.itens[i]);dicSalva();delete PBQ[i];pdsalva();pddraw();return}};
+  dicGrava(PD.cnpj||'',PD.itens[i]);dicSalva();delete PBQ[i];PRS=[];PSEL=0;
+  const pr=$('#pres');if(pr){pr.innerHTML='';presFlut()}
+  pdsalva();pddraw();return}};
 $('#pedit').oninput=e=>{const t=e.target.dataset;
  if(t.pp!=null){
   const d=String(e.target.value).replace(/\D/g,'').replace(/^0+(?=\d{3})/,'').slice(0,9);
@@ -2964,9 +3020,9 @@ $('#pedit').oninput=e=>{const t=e.target.dataset;
   PD.itens[+t.pp].pc=e.target.value?num(e.target.value):0;pdAtualiza(+t.pp);return}
  if(t.pq!=null){const v=num(e.target.value);PD.itens[+t.pq].q=v>0?v:0;pdAtualiza(+t.pq);return}
  if(t.pe2!=null){const n=parseInt(String(e.target.value).replace(/\D/g,''),10);PD.itens[+t.pe2].emb=n>0?n:0;pdAtualiza(+t.pe2);return}
- if(t.pb!=null){PBQ[+t.pb]=e.target.value;clearTimeout(window.__pb);
-  window.__pb=setTimeout(()=>{const p=e.target.selectionStart;pddraw();
-   const el=$('.pbi');if(el){el.focus();try{el.setSelectionRange(p==null?el.value.length:p,p==null?el.value.length:p)}catch(e2){}}},450)}};
+ if(t.pb!=null){const i=+t.pb;PBQ[i]=e.target.value;PSEL=0;
+  clearTimeout(window.__pb);window.__pb=setTimeout(()=>{itemBusca(i);
+   if(MOVEL&&PRS.length&&String(PBQ[i]||'').trim().length>=3)fechaTeclado()},260)}};
 $('#pedit').onkeydown=e=>{
  if(e.key!=='Enter')return;const t=e.target.dataset;
  if(t.pq!=null||t.pe2!=null){
