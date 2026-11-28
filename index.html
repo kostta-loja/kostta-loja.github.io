@@ -233,7 +233,9 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
 .prow2 .cd{font-weight:800;font-size:12.5px;border:1.5px solid var(--pri);border-radius:8px;padding:1px 7px;text-align:center}
 .prow2 .cd.nc{border-color:var(--bd);color:var(--mut);font-weight:600;font-size:10.5px}
 .prow2 .sd{font-weight:650;font-size:13.5px;overflow-wrap:anywhere}
-.prow2 .qp{grid-column:2;font-size:11.5px;color:var(--mut)}
+.prow2 .qp{grid-column:2;font-size:12.5px;color:var(--tx);font-weight:700}
+.prow2 .qp .un{color:var(--pri)}
+.prow2 .qp .sep{color:var(--mut);font-weight:600}
 .prow2 .st2{grid-row:1/3;grid-column:3;font-size:14px;font-weight:800;text-align:right;white-space:nowrap}
 .prow2 .vx{grid-row:1/3;grid-column:4}
 .prow2.pfal{opacity:.72}
@@ -551,7 +553,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.28f';
+const VER='2026.11.28i';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1118,29 +1120,61 @@ function pgItens(r){
    un:ix.un!=null?String(l.txt[ix.un]||'').trim().toUpperCase():'',
    bate:!tot||Math.abs(q*(pc||0)-tot)<=Math.max(0.02,Math.abs(tot)*0.006)})});
  return out}
-/* ---- quem é o fornecedor: CNPJ do cabeçalho ---- */
+/* ---- quem é o fornecedor, e quem é o cliente (nós) ---- */
+let MEUS=LS.get('meuscnpj',[]);
+function cnpjOk(d){
+ d=String(d||'').replace(/\D/g,'');
+ if(d.length!==14||/^(\d)\1{13}$/.test(d))return false;
+ const dv=(base,ini)=>{let s=0,p=ini;
+  for(let i=0;i<base.length;i++){s+=(+base[i])*p;p=(p===2)?9:p-1}
+  const r=s%11;return r<2?0:11-r};
+ return dv(d.slice(0,12),5)===+d[12]&&dv(d.slice(0,13),6)===+d[13]}
+const CLIROT=/(CLIENTE|DESTINAT|COMPRADOR|ENTREGAR? ?(EM|PARA)|LOJA SOLICIT|RAZ[ÃA]O SOCIAL DO CLIENTE|DADOS DO CLIENTE|FATURAR)/;
 function achaCNPJ(F){
- const t=F.map(s=>s.t).join(' ');
- const m=t.match(/\d{2}[.\s]?\d{3}[.\s]?\d{3}[\/\s]?\d{4}[-\s]?\d{2}/g)||t.match(/\b\d{14}\b/g);
- if(!m)return '';
- for(const x of m){const d=x.replace(/\D/g,'');if(d.length===14&&d!=='00000000000000')return d}
+ const V=pgVisuais(F),cand=[],meus=[];
+ // um CNPJ na área do cliente é nosso, não do fornecedor
+ let zonaCli=false;
+ V.forEach(l=>{
+  const txt=l.its.map(s=>s.t).join(' '),U=H(txt);
+  if(/DADOS DO (CLIENTE|DESTINAT)/.test(U))zonaCli=true;
+  else if(/(DADOS DO (FORNEC|EMIT)|ITENS DO PEDIDO|PRODUTOS)/.test(U))zonaCli=false;
+  const ms=txt.match(/\d{2}[.\s]?\d{3}[.\s]?\d{3}[\/\s]?\d{4}[-\s]?\d{2}/g)||[];
+  ms.forEach(x=>{const d=x.replace(/\D/g,'');
+   if(!cnpjOk(d))return;
+   if(zonaCli||CLIROT.test(U))meus.push(d);else cand.push({d:d,y:l.y})})});
+ // aprende os nossos para reconhecer nos próximos PDFs, mesmo sem rótulo
+ let mudou=false;
+ meus.forEach(d=>{if(MEUS.indexOf(d)<0){MEUS.push(d);mudou=true}});
+ if(mudou){if(MEUS.length>12)MEUS=MEUS.slice(-12);LS.set('meuscnpj',MEUS)}
+ const bom=cand.filter(c=>MEUS.indexOf(c.d)<0);
+ if(bom.length)return bom.sort((a,b)=>b.y-a.y)[0].d;   // o mais ao alto é o emitente
  return ''}
 function achaForn(F,cnpj){
  const V=pgVisuais(F),cand=[];
- V.slice(0,10).forEach(l=>{
+ let zonaCli=false,topo=V.length?V[0].y:0;
+ V.slice(0,14).forEach((l,li)=>{
+  const linha=l.its.map(s=>s.t).join(' '),U=H(linha);
+  if(/DADOS DO (CLIENTE|DESTINAT)/.test(U))zonaCli=true;
+  else if(/(DADOS DO (FORNEC|EMIT)|ITENS|PRODUTOS)/.test(U))zonaCli=false;
+  const ehCli=zonaCli||CLIROT.test(U);
   l.its.forEach(s=>{
    let t=String(s.t||'').trim();
+   if(CLIROT.test(H(t)))return;
    t=t.replace(/CNPJ.*/i,'').replace(/C\.N\.P\.J.*/i,'').replace(/^COD\.?\s*\d+\s*[-–]\s*/i,'')
-      .replace(/\b(PEDIDO|OR[ÇC]AMENTO|DADOS|ITEM|CLIENTE|DATA|FONE|EMISS[ÃA]O|P[ÁA]GINA|N[ºO°]?\.?)\b.*$/i,'').trim();
+      .replace(/[-–]\s*\d{11,14}\s*$/,'')
+      .replace(/\b(PEDIDO|OR[ÇC]AMENTO|DADOS|ITEM|CLIENTE|DATA|FONE|TELEFONE|EMISS[ÃA]O|P[ÁA]GINA|ENDERE[ÇC]O|BAIRRO|CIDADE|N[ºO°]?\.?)\b.*$/i,'').trim();
    if(t.length<8||t.length>60)return;
    if(!/[A-Za-zÀ-ÿ]{4}/.test(t))return;
    if(/^\d/.test(t))return;
-   const emp=/(LTDA|S\.?A\.?$|EIRELI|ME$|COMERCIO|DISTRIBUI|ATACAD|IND[UÚ]STRIA|ALIMENT|COOPERATIVA|CIA\b)/i.test(t)?6:0;
-   cand.push({t:t,p:emp+Math.min(t.length,40)/20})});
+   const emp=/(LTDA|S\.?A\.?$|EIRELI|\bME\b|COMERCIO|DISTRIBUI|ATACAD|IND[UÚ]STRIA|ALIMENT|COOPERATIVA|\bCIA\b)/i.test(t)?6:0;
+   const alto=Math.max(0,4-li);                 // quanto mais no alto da página, melhor
+   cand.push({t:t,p:emp+alto+Math.min(t.length,40)/20-(ehCli?20:0)})});
  });
  cand.sort((a,b)=>b.p-a.p);
- return cand.length?cand[0].t:(cnpj?('CNPJ '+cnpj):'')}
+ const bom=cand.filter(c=>c.p>0);
+ return bom.length?bom[0].t:(cnpj?('CNPJ '+cnpj):'')}
 /* ---- dicionário: descrição e código do fornecedor → produto do ERP ---- */
+function layK(cnpj,forn){return cnpj||('n'+H(forn||'').replace(/[^A-Z0-9]/g,'').slice(0,24))}
 function dicK(cnpj,tipo,v){return (cnpj||'')+'|'+tipo+H(v||'')}
 function dicGrava(cnpj,it){
  if(!it.cod||!byCod.has(it.cod))return;
@@ -1162,10 +1196,11 @@ function dicAcha(cnpj,it){
  if(bi&&bs>=0.72)return {cod:bi.c,via:'parecido',score:bs};
  return null}
 function dicConta(){return Object.keys(DIC).length}
-async function layEnvia(l){
- if(!logado()||!l||!l.cnpj)return;
+async function layEnvia(l,chave){
+ if(!logado()||!l)return;
+ const k=chave||l.cnpj||layK('',l.nome);if(!k)return;
  await sb('/rest/v1/layouts?on_conflict=cnpj',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-  body:[{cnpj:l.cnpj,nome:l.nome||'',colunas:l.cols||[],cabecalho:l.hd||[],formato:l.fmt||'br',
+  body:[{cnpj:k,nome:l.nome||'',colunas:l.cols||[],cabecalho:l.hd||[],formato:l.fmt||'br',
    usos:l.n||0,acertos:l.ok||0,atualizado:iso(l.ts||Date.now())}]})}
 async function dicEnvia(cnpj){
  if(!logado())return;
@@ -1184,7 +1219,7 @@ async function laySync(silencioso,aviso){
   const L=await (await sb('/rest/v1/layouts?select=*&limit=400')).json();
   let n=0;
   L.forEach(r=>{const a=LAYS[r.cnpj],ts=Date.parse(r.atualizado)||0;
-   if(!a||ts>(a.ts||0)){LAYS[r.cnpj]={cnpj:r.cnpj,nome:r.nome||'',cols:r.colunas||[],hd:r.cabecalho||[],
+   if(!a||ts>(a.ts||0)){LAYS[r.cnpj]={cnpj:(r.cnpj||'').indexOf('n')===0?'':r.cnpj,nome:r.nome||'',cols:r.colunas||[],hd:r.cabecalho||[],
     fmt:r.formato||'br',n:r.usos||0,ok:r.acertos||0,ts:ts||Date.now()};n++}});
   const D=await (await sb('/rest/v1/dicionario?select=*&order=atualizado.desc&limit=4000')).json();
   let d=0;
@@ -2226,7 +2261,10 @@ async function pdPDF(f){
    if(F.length&&gir>F.length*0.6)F=F.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
    pgs.push(F)}
   if(!pgs.some(p=>p.length))throw new Error('este PDF não tem texto: parece ser foto ou digitalização. Use "Ler foto".');
-  const cnpj=achaCNPJ(pgs[0]),lay=LAYS[cnpj],forn=(lay&&lay.nome)||achaForn(pgs[0],cnpj);
+  const cnpj=achaCNPJ(pgs[0]);
+  let forn0=achaForn(pgs[0],cnpj);
+  let chave=layK(cnpj,forn0),lay=LAYS[chave];
+  const forn=(lay&&lay.nome)||forn0;
   let itens=[],tabs=[],conf=0,err='',C0=null,fmt0=null;
   pgs.forEach(F=>{if(!F.length)return;
    let r=pgTabela(F,lay&&lay.cols&&lay.cols.length?lay.cols:null);
@@ -2237,7 +2275,7 @@ async function pdPDF(f){
    itens=itens.concat(pgItens(r))});
   if(!itens.length)throw new Error(err||'não reconheci a tabela de produtos neste PDF');
   const fmt=(tabs[0]&&tabs[0].fmt)||'br',totPDF=pgTotal(pgs,fmt);
-  PLAST={cnpj:cnpj,forn:forn,tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:f.name||'pedido.pdf',novo:!lay};
+  PLAST={cnpj:cnpj,chave:chave,forn:forn,palpite:!(lay&&lay.nome),tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:f.name||'pedido.pdf',novo:!lay};
   pdAplica()}
  catch(e){pmsg('Não consegui ler o PDF: '+esc(e.message)+'. Você ainda pode copiar o texto e colar no campo acima.',1)}}
 function pdAplica(){
@@ -2247,14 +2285,16 @@ function pdAplica(){
  PD.itens=[];PBQ={};
  L.forEach(it=>pdLiga(it,P.cnpj));
  PD.itens=L;PD.origem='pdf';PD.cnpj=P.cnpj;PD.ok=false;
- if(!PD.forn&&P.forn)PD.forn=P.forn;
+ if(P.forn&&(!PD.forn||PD.fornAuto))  {PD.forn=P.forn;PD.fornAuto=true}
+ PD.fornok=!P.palpite;
+ const cf=$('#pforn');if(cf)cf.value=PD.forn||'';
  const soma=L.reduce((a,i)=>a+(i.q||0)*(i.pc||0),0);
  const bateTot=P.tot&&Math.abs(soma-P.tot)<=Math.max(0.05,P.tot*0.01);
  const linhasOk=L.filter(i=>i.bate).length;
  const ligados=L.filter(i=>i.conf).length;
  P.soma=soma;P.bateTot=bateTot;P.linhasOk=linhasOk;P.ligados=ligados;
  // quando tudo confere e o fornecedor ja tem historico, dispensa a conferencia item a item
- const lay=LAYS[P.cnpj];
+ const lay=LAYS[P.chave];
  const seguro=bateTot&&linhasOk===L.length&&lay&&lay.ok>=2&&ligados===L.length;
  PD.ok=!!seguro;
  pdsalva();pddraw();
@@ -2270,7 +2310,7 @@ function pdReaplica(){
  pdsalva();pddraw();pdResumo()}
 function pdResumo(){
  const P=PLAST;if(!P)return;
- const L=PD.itens,lay=LAYS[P.cnpj];
+ const L=PD.itens,lay=LAYS[P.chave];
  let h='<div class="pdok'+(P.bateTot?' bom':'')+'">';
  h+='<b>'+esc(P.forn||'fornecedor não identificado')+'</b> · '+L.length+(L.length===1?' item':' itens')
   +(lay&&lay.nome?'':' <span class="hint" style="color:inherit">(confira o nome no campo Fornecedor antes de salvar)</span>')+'<br>';
@@ -2286,18 +2326,20 @@ function pdResumo(){
   +'<button class="btn'+(P.bateTot?' pri':'')+'" data-play="1">Salvar o layout deste fornecedor</button></div>';
  const m=$('#pmsg');if(m){m.className='';m.innerHTML=h}}
 function pdLaySalva(){
- const P=PLAST;if(!P||!P.cnpj){pmsg('Não achei o CNPJ do fornecedor neste PDF, então não dá para guardar o layout.',1);return}
+ const P=PLAST;if(!P)return;
  const t=P.tabs[0];if(!t)return;
- const ant=LAYS[P.cnpj]||{ok:0,n:0};
- const nome=(PD.forn||'').trim()||P.forn||ant.nome||'';
- P.forn=nome;
- LAYS[P.cnpj]={cnpj:P.cnpj,nome:nome,cols:t.C.map(c=>c.k),xs:t.C.map(c=>[c.x0,c.x1]),hd:t.C.map(c=>c.hd||''),
+ const nome=(PD.forn||'').trim()||P.forn||'';
+ if(!nome){pmsg('Escreva o nome do fornecedor no campo acima antes de guardar o layout.',1);return}
+ P.forn=nome;P.palpite=false;PD.fornok=true;
+ if(!P.cnpj)P.chave=layK('',nome);
+ const ant=LAYS[P.chave]||{ok:0,n:0};
+ LAYS[P.chave]={cnpj:P.cnpj||'',nome:nome,cols:t.C.map(c=>c.k),xs:t.C.map(c=>[c.x0,c.x1]),hd:t.C.map(c=>c.hd||''),
   fmt:P.fmt,n:(ant.n||0)+1,ok:(ant.ok||0)+(P.bateTot&&P.linhasOk===P.itens.length?1:0),ts:Date.now()};
- laysSalva();layEnvia(LAYS[P.cnpj]).catch(()=>{});
+ laysSalva();layEnvia(LAYS[P.chave],P.chave).catch(()=>{});
  // o dicionário aprende os produtos já associados
  let g=0;PD.itens.forEach(i=>{if(i.cod&&i.conf){dicGrava(P.cnpj,i);g++}});
  dicSalva();dicEnvia(P.cnpj).catch(()=>{});
- pmsg('✓ Layout de <b>'+esc(P.forn||P.cnpj)+'</b> guardado'+(g?' · '+g+' produtos no dicionário':'')+'. O próximo pedido deste fornecedor entra sozinho.');
+ pmsg('✓ Layout de <b>'+esc(P.forn||P.chave)+'</b> guardado'+(g?' · '+g+' produtos no dicionário':'')+'. O próximo pedido deste fornecedor entra sozinho.');
  setTimeout(pdResumo,2200)}
 async function pdFoto(f){
  pmsg('Lendo a imagem… pode levar alguns segundos.');
@@ -2394,7 +2436,7 @@ function itemBusca(i){
  el.innerHTML='<div class="plist">'
   +'<div class="pbtop"><span>'+(q?(rs.length===1?'1 produto. Toque para associar.':rs.length+' produtos. Role e toque.')
     :'Parecidos com <b>'+esc(it.desc.slice(0,34))+'</b>')+'</span>'
-   +(MOVEL?'<button class="chip" data-pfk="1">ver a lista inteira</button>':'')+'</div>'
+   +(MOVEL?'<button class="chip" data-pfk="1">esconder o teclado</button>':'')+'</div>'
   +pbLinhas(rs,x=>'data-pc="'+i+'#'+esc(x[1])+'"',MOVEL?-1:PSEL,'→')
   +'</div>'+(MOVEL?'':'<p class="hint" style="margin:4px 0 0">↑ ↓ para escolher · Enter para associar</p>');
  presFlut('.pbi')}
@@ -2577,7 +2619,8 @@ function pdLinha(it,i){
  const r=it.cod?byCod.get(it.cod):null;
  return '<div class="prow2" data-ped="'+i+'"><span class="cd'+(it.cod?'':' nc')+'">'+(it.cod?esc(it.cod):'s/ cód')+'</span>'
   +'<span class="sd">'+esc(it.desc)+'</span>'
-  +'<span class="qp">'+(it.q>0?nfmt(it.q):'<span class="err">sem qtd</span>')+' × '+(it.pc?R(it.pc):'<span class="err">sem custo</span>')+(pdEmb(it)>1&&it.pc?' · un '+R(pdUnit(it)):'')+'</span>'
+  +'<span class="qp">'+(it.q>0?nfmt(it.q):'<span class="err">sem qtd</span>')+'<span class="sep"> × </span>'+(it.pc?R(it.pc):'<span class="err">sem custo</span>')
+   +(pdEmb(it)>1&&it.pc?'<span class="sep"> · un </span><span class="un">'+R(pdUnit(it))+'</span>':'')+'</span>'
   +'<b class="st2">'+R((it.q||0)*(it.pc||0))+'</b>'
   +'<button class="vx" data-pr="'+i+'">✕</button></div>'}
 function ptotDraw(){
@@ -2620,6 +2663,7 @@ function pddraw(){
   s+='<div class="btns">'+((x.status||'aberto')==='aberto'?'<button class="chip" data-pconf="'+j+'">fechar e aguardar NF</button>':'')
    +(x.status==='conf'?'<button class="chip" data-pvolta="'+j+'">voltar para aberto</button>':'')
    +(x.status==='nf'?'<button class="chip" data-prec="'+j+'">marcar como recebido</button>':'')
+   +'<button class="chip" data-pren="'+j+'">renomear fornecedor</button>'
    +'<button class="chip" data-pe="'+j+'">espelho</button><button class="chip" data-px="'+j+'">excluir</button></div></div>';
   return s};
  hs.innerHTML='<div class="row" style="margin:14px 0 6px"><b class="t">Pedidos em andamento</b><span class="hint" style="margin:0">'+andamento.length+' em aberto · '+feitos.length+' recebidos</span></div>'
@@ -2652,6 +2696,14 @@ function pdEspelho(p){
 async function pdSalva(){
  if(!PD.itens.length){pmsg('Nenhum item para salvar.',1);return}
  if(PD.origem==='import'&&!PD.ok){pmsg('Este pedido veio de PDF ou texto. Marque <b>Conferi todos os itens</b> antes de salvar.',1);return}
+ if(PD.origem==='pdf'&&!PD.fornok){
+  const n=(PD.forn||'').trim();
+  if(!n){pmsg('Escreva o nome do fornecedor antes de salvar. O app não conseguiu identificá-lo no PDF.',1);
+   const c=$('#pforn');if(c){c.focus();try{c.scrollIntoView({block:'center'})}catch(e){}}return}
+  if(!confirm('O fornecedor deste pedido é "'+n+'"?\n\nO app tira esse nome do PDF e às vezes pega a razão social do cliente. Toque em Cancelar para corrigir.'))
+   {const c=$('#pforn');if(c){c.focus();c.select();try{c.scrollIntoView({block:'center'})}catch(e){}}
+    pmsg('Corrija o nome do fornecedor e salve de novo.',1);return}
+  PD.fornok=true}
  const T=pdTotais(),p={id:pdid(),ts:Date.now(),loja:PD.loja||LOJA||'',forn:PD.forn||'',itens:PD.itens.map(i=>({desc:i.desc,q:i.q,pc:i.pc,emb:pdEmb(i),cu:Math.round(pdUnit(i)*10000)/10000,cod:i.cod||'',ean:i.ean||'',un:i.un||'',conf:!!i.conf})),total:Math.round(T.v*100)/100,prazo:PD.prazo||'',status:'aberto',nuvem:false};
  PED.push(p);if(PED.length>200)PED=PED.slice(-200);LS.set('pedidos',PED);
  PD.itens.forEach(i=>{if(i.cod&&i.conf){PEDAS[H(i.desc)]=i.cod;dicGrava(PD.cnpj||'',i)}});LS.set('pedas',PEDAS);dicSalva();
@@ -2945,7 +2997,7 @@ setTimeout(async()=>{
  WREADY=true;welcDraw()},1500);
 if('serviceWorker' in navigator&&HOSP){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 $('#ploja').onchange=e=>{PD.loja=e.target.value;pdsalva()};
-$('#pforn').oninput=e=>{PD.forn=e.target.value.trim().slice(0,60);pdsalva()};
+$('#pforn').oninput=e=>{PD.forn=e.target.value.trim().slice(0,60);PD.fornok=true;pdsalva()};
 $('#pprz').onchange=e=>{PD.prazo=e.target.value;pdsalva()};
 $('#pprz2').oninput=e=>{PD.prazo=e.target.value.trim().slice(0,40);pdsalva()};
 try{const pv=$('#pviad');if(pv)pv.innerHTML=IOS
@@ -3035,7 +3087,7 @@ $('#pedit').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[d
   const el=$('#pres');if(el){el.innerHTML='';presFlut()}
   pdListaOculta();
   if(abrir)setTimeout(()=>{const c=$('.pbi');
-   if(c){try{c.scrollIntoView({block:'center',behavior:'smooth'})}catch(e2){}c.focus()}
+   if(c){c.focus();marcaFoco(c);aoTopo(c,true)}
    setTimeout(()=>itemBusca(i),160)},40);
   return}
  if(t.pc!=null){const j=t.pc.indexOf('#'),i=+t.pc.slice(0,j),c=t.pc.slice(j+1);
@@ -3052,8 +3104,7 @@ $('#pedit').oninput=e=>{const t=e.target.dataset;
  if(t.pq!=null){const v=num(e.target.value);PD.itens[+t.pq].q=v>0?v:0;pdAtualiza(+t.pq);return}
  if(t.pe2!=null){const n=parseInt(String(e.target.value).replace(/\D/g,''),10);PD.itens[+t.pe2].emb=n>0?n:0;pdAtualiza(+t.pe2);return}
  if(t.pb!=null){const i=+t.pb;PBQ[i]=e.target.value;PSEL=0;pdListaOculta();
-  clearTimeout(window.__pb);window.__pb=setTimeout(()=>{itemBusca(i);
-   if(MOVEL&&PRS.length&&String(PBQ[i]||'').trim().length>=3)fechaTeclado()},260)}};
+  clearTimeout(window.__pb);window.__pb=setTimeout(()=>itemBusca(i),300)}};
 $('#pedit').onkeydown=e=>{
  if(e.key!=='Enter')return;const t=e.target.dataset;
  if(t.pq!=null||t.pe2!=null){
@@ -3076,12 +3127,26 @@ $('#phist').onclick=e=>{const dl=e.target.closest?e.target.closest('[data-pdel]'
  if(dl){const i=achaPed(dl.dataset.pdel);
   if(i>=0&&confirm('Apagar o pedido de '+(PED[i].forn||'sem fornecedor')+'? Ele ainda não foi enviado para a nuvem.')){PED.splice(i,1);PDET='';LS.set('pedidos',PED);pddraw();pmsg('Pedido apagado deste aparelho.')}
   return}
- const al=e.target.closest?e.target.closest('[data-pconf],[data-pvolta],[data-prec],[data-pe],[data-px],[data-pdet]'):null,t=(al&&al.dataset)||e.target.dataset;
+ const al=e.target.closest?e.target.closest('[data-pconf],[data-pvolta],[data-prec],[data-pe],[data-px],[data-pdet],[data-pren]'):null,t=(al&&al.dataset)||e.target.dataset;
  if(t.pdet!=null){PDET=(PDET===t.pdet)?'':t.pdet;pddraw();return}
  if(t.pconf!=null){pdStatus(+t.pconf,'conf');return}
  if(t.prec!=null){pdStatus(+t.prec,'recebido');return}
  if(t.pvolta!=null){pdStatus(+t.pvolta,'aberto');return}
  if(t.pe!=null){pdShare(+t.pe);return}
+ if(t.pren!=null){const p=PED[+t.pren];if(!p)return;
+  const n=prompt('Nome do fornecedor deste pedido:',p.forn||'');
+  if(n==null)return;
+  const nv=String(n).trim().slice(0,60);
+  if(!nv){pmsg('O nome não pode ficar vazio.',1);return}
+  const ant=p.forn||'';p.forn=nv;p.nuvem=false;LS.set('pedidos',PED);
+  let lk='';
+  Object.keys(LAYS).forEach(k=>{const L2=LAYS[k];
+   if(L2&&ant&&H(L2.nome||'')===H(ant)){L2.nome=nv;L2.ts=Date.now();lk=k}});
+  if(lk){laysSalva();layEnvia(LAYS[lk],lk).catch(()=>{})}
+  try{pdSinc(true)}catch(e){}
+  pddraw();
+  pmsg('✓ Fornecedor alterado para <b>'+esc(nv)+'</b>'+(lk?' — o layout guardado também foi corrigido.':'.'));
+  return}
  if(t.px!=null){if(!confirm('Excluir este pedido deste aparelho?'))return;PED.splice(+t.px,1);PDET='';LS.set('pedidos',PED);pddraw();pmsg('Pedido removido deste aparelho.')}};
 let HLOJA='',HFORN='',HQ='';
 function histDraw(){
