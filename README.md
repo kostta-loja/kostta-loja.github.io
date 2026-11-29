@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.11.29l (confira em Mais → Ajustes) · cache `kostta-v40`
+- **Versão:** 2026.11.29m (confira em Mais → Ajustes) · cache `kostta-v41`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -18,7 +18,7 @@ Quatro abas na barra de baixo:
 | **Liberar** | Fila do que está parado esperando um ajuste da retaguarda para poder ir à gôndola. |
 | **Mais** | Modo Blecaute (venda sem energia), Histórico de compras, Grade do ERP e Ajustes. |
 
-Ao abrir, o app mostra a marca, a barra de abas e **um cartão com a fila de liberação**: quantos produtos estão parados esperando a retaguarda e há quanto tempo o mais antigo espera. Um toque leva para a aba Liberar. A única exceção é o PDF compartilhado do WhatsApp, que já cai direto em **Pedidos** com o pedido lido.
+Ao abrir, o app mostra a marca, a barra de abas e **um cartão com a fila de liberação**: quantos produtos estão parados esperando a retaguarda e há quanto tempo o mais antigo espera. Um toque leva para a aba Liberar. Depois de **3 minutos parado**, o app volta sozinho para essa tela: entre um uso e outro ele vira um painel da fila. Nada se perde — o pedido em andamento continua onde estava, é só tocar na aba. A única exceção é o PDF compartilhado do WhatsApp, que já cai direto em **Pedidos** com o pedido lido.
 
 ---
 
@@ -55,7 +55,7 @@ Leitura do código de barras ou busca na Grade por nome e código, com preço, E
 
 ### Acrescentar item ao pedido lido do PDF
 
-Faltou um item no PDF, ou o comprador quer somar algo à mão? **Acrescentar item** abre o leitor de código de barras e a busca na Grade **sem sair do modo PDF** e sem apagar o que já foi lido. É o caminho para completar o pedido, não para refazê-lo.
+Faltou um item no PDF, ou o comprador quer somar algo à mão? **Acrescentar item** abre, logo abaixo do botão, o **leitor de código de barras** e a busca na Grade, **sem sair do modo PDF** e sem apagar o que já foi lido. É o caminho para completar o pedido, não para refazê-lo.
 
 **O PDF não funcionou** é o socorro: colar o texto do pedido, ler a foto ou copiar o arquivo para o suporte.
 

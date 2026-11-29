@@ -449,11 +449,6 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <label class="kl">Prazo de pagamento<select id="pprz"></select></label>
   <label class="kl" id="lprz2" hidden>Outro prazo<input id="pprz2" autocomplete="off" placeholder="Digite o prazo combinado"></label>
   <div class="seg forte"><button class="chip on" id="pm-import">1 · PDF do fornecedor</button><button class="chip" id="pm-manual">2 · Manual</button></div>
-  <div id="pp-manual">
-    <div class="btns"><button class="btn pri" id="pcod">Ler código de barras</button></div>
-    <input id="pfc" type="file" accept="image/*" capture="environment" hidden>
-    <label class="kl fixa" id="lbm">Buscar na Grade por nome ou código<input id="pbm" autocomplete="off" placeholder="Ex.: trident melancia ou 7622300847760"></label>
-  </div>
   <div id="pp-import" hidden>
     <p id="pviad" class="hint" style="margin-top:4px"></p>
     <div class="btns"><button class="btn pri" id="ppdf">Ler PDF do fornecedor</button></div>
@@ -465,6 +460,11 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
       <div class="btns"><button class="btn" id="pana">Analisar texto colado</button></div>
     </div>
     <input id="pfp" type="file" accept="application/pdf,.pdf" hidden><input id="pfi" type="file" accept="image/*" hidden>
+  </div>
+  <div id="pp-manual">
+    <div class="btns"><button class="btn pri" id="pcod">Ler código de barras</button></div>
+    <input id="pfc" type="file" accept="image/*" capture="environment" hidden>
+    <label class="kl fixa" id="lbm">Buscar na Grade por nome ou código<input id="pbm" autocomplete="off" placeholder="Ex.: trident melancia ou 7622300847760"></label>
   </div>
   <p id="pmsg" class="hint"></p>
 </section>
@@ -589,7 +589,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.29l';
+const VER='2026.11.29m';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2429,7 +2429,7 @@ function pdModo(m,quieto){
  const tx=$('#pp-txt');if(tx&&PMODO!=='import'){tx.hidden=true}
  if(PMODO!=='import')PADD=false;
  if(PMODO==='import'&&PADD){const pm=$('#pp-manual');if(pm)pm.hidden=false}
- const ba=$('#padd');if(ba)ba.textContent=PADD?'Esconder a busca':'Acrescentar item';
+ const ba=$('#padd');if(ba)ba.textContent=PADD?'Esconder o leitor':'Acrescentar item';
  pddraw();pmsg('')}
 function aoTopo(el,alto){
  if(!el)return;
@@ -2972,6 +2972,27 @@ $('#v-mais').onclick=e=>{const b=e.target.closest?e.target.closest('[data-mais]'
  aba(k)};
 $('#gchip').onclick=()=>aba('grade');
 $('#v-home').onclick=e=>{if(e.target.closest&&e.target.closest('[data-hmlib]'))aba('lib')};
+/* ===== parado = volta para a tela inicial com o resumo da fila ===== */
+const IDLEMS=3*60e3;
+let IDLEU=Date.now();
+function idleMarca(){IDLEU=Date.now()}
+function idleCheca(){
+ const t=Date.now()-IDLEU;
+ if(t<IDLEMS)return;
+ if(document.hidden)return;
+ if(document.querySelector('#v-home.on')){IDLEU=Date.now();return}
+ const a=document.activeElement;
+ // quem está digitando ganha o dobro do tempo; depois disso o teclado foi esquecido aberto
+ if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||'')){
+  if(t<IDLEMS*2)return;
+  try{a.blur()}catch(e){}}
+ IDLEU=Date.now();
+ try{aba('home')}catch(e){}}
+['pointerdown','keydown','wheel','touchstart','input','change'].forEach(ev=>{
+ try{document.addEventListener(ev,idleMarca,{passive:true,capture:true})}catch(e){document.addEventListener(ev,idleMarca,true)}});
+try{window.addEventListener('scroll',idleMarca,{passive:true})}catch(e){}
+try{document.addEventListener('visibilitychange',()=>{if(document.hidden)return;idleCheca()})}catch(e){}
+setInterval(idleCheca,15e3);
 $('#ver').textContent=VER;
 try{const dd=document.lastModified;if(dd)$('#verd').textContent=dd.slice(0,10)}catch(e){}
 $('#bupd').onclick=async()=>{
@@ -3094,7 +3115,8 @@ $('#pmais2').onclick=()=>{const d=$('#pp-txt');if(!d)return;d.hidden=!d.hidden;
  $('#pmais2').textContent=d.hidden?'O PDF não funcionou':'Esconder';
  if(!d.hidden)try{d.scrollIntoView({block:'center'})}catch(e){}};
 $('#padd').onclick=()=>{PADD=!PADD;pdModo('import',true);
- if(PADD)setTimeout(()=>{const c=$('#pbm');if(c){try{c.scrollIntoView({block:'center'})}catch(e){}c.focus()}},60)};
+ // mostra o bloco inteiro (leitor + busca) sem abrir o teclado: o teclado empurrava o leitor para fora da tela
+ if(PADD)setTimeout(()=>{const pm=$('#pp-manual');if(pm){try{pm.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){try{pm.scrollIntoView()}catch(e2){}}}},60)};
 
 $('#pcod').onclick=()=>{pmsg('Abrindo a câmera…');$('#pfc').click()};
 $('#pfc').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdCodigo(f)};
