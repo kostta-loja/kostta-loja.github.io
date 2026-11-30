@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.11.29m (confira em Mais → Ajustes) · cache `kostta-v41`
+- **Versão:** 2026.11.30o (confira em Mais → Ajustes) · cache `kostta-v43`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -97,7 +97,19 @@ Mostra quantos estão na fila, há quanto tempo está o mais antigo e quantos fo
 
 ## 4. Mais
 
-- **Modo Blecaute** — venda sem energia: lê o código, monta a lista, fecha vendas e gera o relatório do período. Não emite documento fiscal nem baixa estoque.
+- **Modo Blecaute** — venda sem energia: lê o código, monta a lista, fecha **tickets** e gera o relatório do movimento. Não emite documento fiscal nem baixa estoque.
+
+### Ticket, forma de pagamento e movimento
+
+Cada venda fechada é um **ticket numerado** (001, 002, 003…) dentro do movimento. Antes de fechar, escolha a **forma de pagamento** nos botões acima — o botão de fechar mostra a escolhida, então o caso comum sai em um toque.
+
+As formas ficam em **Mais › Ajustes › Formas de pagamento** (dinheiro, PIX, débito, crédito, voucher, o que a loja usar). São compartilhadas pelas quatro lojas.
+
+Quando o cliente paga em mais de uma forma, toque em **Dividir o pagamento**: digite o valor de uma delas e toque em **resto** na outra para o app completar. O botão só fecha quando a soma bate com o total do ticket — se faltar ou passar, ele diz quanto. Cada parte entra na forma certa no movimento.
+
+A seção **Movimento** mostra, enquanto a venda acontece: quantos tickets, o **total por forma de pagamento** e o total do movimento. Com isso dá para conferir a gaveta e as maquininhas antes de fechar.
+
+Conferido, **Fechamento do Período** guarda o relatório (tickets, formas, produtos vendidos), manda para a nuvem e **zera o movimento**. O movimento seguinte abre no próximo ticket, começando do 001. Os fechados ficam em **Movimentos fechados**, no fim da tela, com o relatório à mão.
 - **Histórico de compras** — por loja, fornecedor e produto: última compra, variação de preço, volume médio e intervalo entre compras.
 - **Grade do ERP** — carregar no computador e publicar; os celulares baixam sozinhos.
 - **Ajustes** — nuvem, lojas, prazos, faixa de margem, embalagens salvas, o que a tela de Conferir mostra ao abrir, limpar dados de teste.
@@ -151,7 +163,7 @@ Rode cada script uma vez no **SQL Editor** do Supabase:
 
 ## 9. Limitações conhecidas
 
-- Cada aparelho guarda uma cópia local para funcionar sem internet. Grade, pedidos, conferências, histórico, fila, layouts e dicionário são compartilhados pela nuvem; vendas do Modo Blecaute ficam só no aparelho que as fez.
+- Cada aparelho guarda uma cópia local para funcionar sem internet. Grade, pedidos, conferências, histórico, fila, layouts e dicionário são compartilhados pela nuvem; os tickets do Modo Blecaute e os movimentos fechados sobem para a nuvem (`vendas`, `movimentos`) e ficam também no aparelho que os fez.
 - PDF digitalizado (foto de papel) não tem texto para extrair: depende de OCR, que erra número em tabela.
 - Preço escrito à mão no PDF não é lido; ajuste o custo na linha do item.
 - O download do XML no Meu DANFE é manual (o site usa verificação anti-robô).

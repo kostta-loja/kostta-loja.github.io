@@ -71,6 +71,22 @@ a.btn{color:var(--tx)}
 .seg{display:flex;gap:2px;background:var(--soft);border-radius:13px;padding:3px;margin:2px 0 8px}
 .seg .chip{flex:1;border:0;background:transparent;border-radius:10px;padding:8px 6px;text-align:center;color:var(--mut)}
 .seg .chip.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg.pag{flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.seg.pag .chip{flex:1 1 42%;min-width:104px;font-size:13.5px;font-weight:650;padding:9px 6px}
+.seg.pag .chip.on{background:var(--pri);color:var(--prit);font-weight:750;box-shadow:0 2px 6px rgba(249,119,7,.28)}
+small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
+.dv{display:flex;flex-direction:column;gap:5px;margin:2px 0 4px}
+.dv>div{display:flex;align-items:center;gap:7px}
+.dv>div>span{flex:1;font-size:13.5px;font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv input{width:94px;height:38px;padding:0 9px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px;font-weight:700;text-align:right}
+.dv input.on{border-color:var(--pri);color:var(--pri)}
+.dv button{height:38px;padding:0 10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--mut);font:inherit;font-size:12.5px;font-weight:700;flex:0 0 auto}
+.pgt{display:flex;flex-direction:column;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.pgt div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--card);padding:9px 12px;font-size:14px}
+.pgt div span{font-weight:650}.pgt div small{font-weight:600;color:var(--mut);font-size:12px}
+.pgt div b{font-weight:800;white-space:nowrap}
+.tkn{display:inline-block;min-width:30px;padding:1px 6px;border-radius:7px;background:var(--soft);color:var(--mut);font-size:11.5px;font-weight:800;text-align:center;margin-right:5px}
+.pgb{display:inline-block;padding:1px 7px;border-radius:7px;border:1px solid var(--bd);font-size:11px;font-weight:700;color:var(--mut);margin-left:5px}
 .card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:14px;padding:12px;margin:8px 0;box-shadow:var(--sh)}
 .card[data-s="cad"]{border-left-color:var(--info)}.card[data-s="aj"]{border-left-color:var(--bad)}
 .card[data-s="at"],.card[data-s="emb"]{border-left-color:var(--warn)}.card[data-s="ok"]{border-left-color:var(--ok)}
@@ -432,12 +448,15 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <p id="vmsg" class="hint"></p>
 </section>
 <section class="box"><div id="vlista"></div><div id="vtot"></div>
-  <div class="btns" id="vbtn" hidden><button class="btn pri" id="bvf2">Fechar venda</button><button class="btn" id="bvs">Compartilhar</button><button class="btn" id="bvc">Exportar CSV</button><button class="btn" id="bvl">Zerar lista</button></div>
+  <div id="vpag" hidden></div>
+  <div class="btns" id="vbtn" hidden><button class="btn pri" id="bvf2">Fechar ticket</button><button class="btn" id="bvs">Compartilhar</button><button class="btn" id="bvc">Exportar CSV</button><button class="btn" id="bvl">Zerar lista</button></div>
 </section>
 <section class="box">
-  <b class="t">Fechamento do período</b>
+  <b class="t">Movimento</b>
   <div id="vhist"></div>
-  <div class="btns" id="vhbtn" hidden><button class="btn pri" id="bvhr">Resumo do período</button><button class="btn" id="bvhs">Relatório detalhado</button><button class="btn" id="bvhc">Exportar CSV</button><button class="btn" id="bvht">Total da loja</button><button class="btn" id="bvhz">Encerrar período</button></div>
+  <div class="btns" id="vhbtn" hidden><button class="btn pri" id="bvhr">Prévia do movimento</button><button class="btn" id="bvhs">Relatório detalhado</button><button class="btn" id="bvhc">Exportar CSV</button><button class="btn" id="bvht">Total da loja</button></div>
+  <div class="btns" id="vhbtn2" hidden style="margin-top:7px"><button class="btn pri" id="bvhz">Fechamento do Período</button></div>
+  <div id="vmovh"></div>
   <p id="vhmsg" class="hint"></p>
 </section>
 </div>
@@ -510,6 +529,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <div class="btns">
     <button class="btn" id="blojas">Lojas</button>
     <button class="btn" id="bprz">Prazos de pagamento</button>
+    <button class="btn" id="bpag">Formas de pagamento</button>
     <button class="btn" id="bpar">Parâmetros de margem</button>
     <button class="btn" id="bemb">Embalagens salvas</button>
     <button class="btn" id="btst">Limpar dados de teste</button>
@@ -520,6 +540,12 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <label class="kl">Loja deste aparelho<select id="lojad"></select></label>
     <div id="lojal"></div>
     <div class="btns"><input id="lojai" placeholder="Ex.: Loja 03" style="flex:1;min-width:140px;height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:11px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px"><button class="btn" id="lojab">Adicionar</button></div>
+  </div>
+  <div id="ppag3" hidden>
+    <p class="hint">Como o cliente paga no Modo Blecaute. Aparecem na hora de fechar o ticket e somam no movimento. Valem para as quatro lojas.</p>
+    <div id="pagl"></div>
+    <div class="btns"><input id="pagi" placeholder="Ex.: Vale-refeição" style="flex:1;min-width:140px;height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:11px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px"><button class="btn" id="pagb">Adicionar</button></div>
+    <p id="pagm" class="hint"></p>
   </div>
   <div id="pprz3" hidden>
     <p class="hint">Prazos que aparecem como sugestão ao montar o pedido.</p>
@@ -589,7 +615,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.11.29m';
+const VER='2026.11.30o';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1854,14 +1880,57 @@ async function vfoto(f){
   vporCodigo(txt,'foto')}
  catch(e){vmsg('Não foi possível ler a foto ('+((e&&e.message)||'erro')+').',1)}}
 function vhsalva(){if(VH.length>400)VH=VH.slice(-400);LS.set('vendas',VH)}
+/* ===== movimento: o período entre dois fechamentos ===== */
+let MOV=LS.get('mov',null),MOVS=LS.get('movs',[]);
+function movId(){const d=new Date(),z=n=>String(n).padStart(2,'0');
+ const base=(LOJA||'Loja')+' · '+z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());
+ let id=base,k=1;while(MOVS.some(m=>m.id===id))id=base+' ('+(++k)+')';
+ return id}
+// o movimento só ganha nome no primeiro ticket: antes disso não há o que identificar,
+// e assim o nome sai com a loja certa e sem esbarrar no movimento que acabou de fechar
+function movNovo(){MOV={id:'',ini:0,seq:0,loja:LOJA||'',aparelho:APAR||''};LS.set('mov',MOV);return MOV}
+function movAbre(){
+ if(!MOV)movNovo();
+ MOV.loja=LOJA||MOV.loja||'';MOV.aparelho=APAR||MOV.aparelho||'';
+ if(!MOV.id){MOV.id=movId();MOV.ini=Date.now()}
+ LS.set('mov',MOV);return MOV}
+function movAtual(){
+ if(!MOV)movNovo();
+ if(VH.length){if(!MOV.id)movAbre();if(!(MOV.seq>0))MOV.seq=VH.reduce((m,v)=>Math.max(m,v.tk||0),0)||VH.length}
+ return MOV}
+function movSalva(){LS.set('mov',MOV);LS.set('movs',MOVS)}
+function tkRot(v,i){return 'Ticket '+String(v.tk||i+1).padStart(3,'0')}
+/* total por forma de pagamento */
+function porForma(L){
+ const m=new Map();
+ (L||VH).forEach(v=>{
+  const partes=(v.pags&&v.pags.length)?v.pags:[{p:v.pag||'Não informada',v:v.total}];
+  partes.forEach(x=>{const k=x.p||'Não informada',o=m.get(k)||{pag:k,n:0,total:0};o.n++;o.total+=x.v;m.set(k,o)})});
+ return [...m.values()].sort((a,b)=>b.total-a.total)}
+function temDividido(L){return (L||VH).some(v=>v.pags&&v.pags.length>1)}
 function hora(ts){const d=new Date(ts),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function vfecha(){
  const t=vtotal();
- if(!t.n){vmsg('Marque ao menos um produto para fechar a venda.',1);return}
- VH.push({ts:Date.now(),itens:VD.filter(x=>x.on).map(x=>({cod:x.cod,ean:x.ean,desc:x.desc,pv:x.pv,q:x.q})),total:Math.round(t.soma*100)/100});
- vhsalva();VD=VD.filter(x=>!x.on);vsalva();vdraw();
+ if(!t.n){vmsg('Marque ao menos um produto para fechar o ticket.',1);return}
+ if(!PAGS.length){vmsg('Cadastre as formas de pagamento em Mais › Ajustes antes de fechar o ticket.',1);return}
+ if(PAGS.indexOf(VPAG)<0)VPAG=PAGS[0];
+ let pags=null;
+ if(VDIV){
+  const f=vdvFalta();
+  if(Math.abs(f)>0.004){vmsg(vdvSoma()?('O pagamento dividido soma '+R(vdvSoma())+' e o ticket é '+R(t.soma)+'. '+(f>0?'Falta '+R(f)+'.':'Passou '+R(-f)+'.')):'Informe quanto o cliente pagou em cada forma.',1);vdvMsg();return}
+  pags=PAGS.map(p=>({p:p,v:Math.round(num(VDV[p])*100)/100})).filter(x=>x.v>0.004);
+  if(!pags.length){vmsg('Informe quanto o cliente pagou em cada forma.',1);return}}
+ const M=movAbre();M.seq++;movSalva();
+ const reg={ts:Date.now(),tk:M.seq,mov:M.id,
+  pag:(pags&&pags.length>1)?'Dividido':((pags&&pags[0].p)||VPAG),
+  itens:VD.filter(x=>x.on).map(x=>({cod:x.cod,ean:x.ean,desc:x.desc,pv:x.pv,q:x.q})),total:Math.round(t.soma*100)/100};
+ if(pags&&pags.length>1)reg.pags=pags;
+ VH.push(reg);
+ vhsalva();VD=VD.filter(x=>!x.on);vsalva();
+ if(VDIV){VDIV=false;VDV={}}
+ vdraw();
  if(logado())vendaEnvia(VH[VH.length-1]).then(()=>vdraw()).catch(()=>{});
- vmsg('Venda '+VH.length+' fechada: <b>'+R(t.soma)+'</b>. Lista pronta para o próximo cliente.')}
+ vmsg('<b>Ticket '+String(M.seq).padStart(3,'0')+'</b> fechado em <b>'+esc(pagRot(reg))+'</b>: <b>'+R(t.soma)+'</b>. Lista pronta para o próximo cliente.')}
 function vhtotal(){return VH.reduce((s,v)=>s+v.total,0)}
 function vhnum(){
  const itens=VH.reduce((s,v)=>s+v.itens.reduce((a,i)=>a+i.q,0),0),tot=vhtotal();
@@ -1869,15 +1938,17 @@ function vhnum(){
   ini:VH.length?VH[0].ts:0,fim:VH.length?VH[VH.length-1].ts:0}}
 function vhresumo(){
  if(!VH.length)return '';
- const s=vhnum(),n=x=>String(Math.round(x*1000)/1000).replace('.',','),c=consolidado();
- return '*Kostta Loja · Modo Blecaute · resumo*\n'
-  +'Período: '+hora(s.ini)+' a '+hora(s.fim)+'\n\n'
-  +'Vendas: '+s.vendas+'\n'
+ const s=vhnum(),n=x=>String(Math.round(x*1000)/1000).replace('.',','),c=consolidado(),F=porForma();
+ return '*Kostta Loja · Modo Blecaute · prévia do movimento*\n'
+  +(MOV&&MOV.id?MOV.id+'\n':'')+'Aberto '+hora(s.ini)+' · último ticket '+hora(s.fim)+'\n\n'
+  +'*Tickets: '+s.vendas+'*\n'
   +'Itens vendidos: '+n(s.itens)+'\n'
   +'Produtos distintos: '+c.length+'\n'
   +'Ticket médio: '+R(s.ticket)+'\n'
-  +'Maior venda: '+R(Math.max.apply(null,VH.map(v=>v.total)))+'\n\n'
-  +'*TOTAL VENDIDO: '+R(s.total)+'*\n\n'
+  +'Maior ticket: '+R(Math.max.apply(null,VH.map(v=>v.total)))+'\n\n'
+  +'*Por forma de pagamento*\n'+F.map(x=>'• '+x.pag+': '+R(x.total)+' ('+x.n+(x.n===1?' ticket)':' tickets)')).join('\n')
+  +(temDividido()?'\n_tickets divididos entram em cada forma pelo valor correspondente_':'')+'\n\n'
+  +'*TOTAL DO MOVIMENTO: '+R(s.total)+'*\n\n'
   +'Mais vendidos\n'+c.slice(0,5).map((x,i)=>(i+1)+') '+x.desc+' · '+n(x.q)+' un · '+R(x.v)).join('\n')}
 function consolidado(){
  const m=new Map();
@@ -1885,12 +1956,15 @@ function consolidado(){
  return [...m.values()].sort((a,b)=>b.v-a.v)}
 function vhtexto(){
  if(!VH.length)return '';
- const n=x=>String(Math.round(x*1000)/1000).replace('.',',');
- let t='*Kostta Loja · Modo Blecaute · fechamento*\n'+hora(VH[0].ts)+' a '+hora(VH[VH.length-1].ts)+'\n\n';
- t+='*Vendas ('+VH.length+')*\n'+VH.map((v,i)=>(i+1)+') '+hora(v.ts)+' · '+v.itens.length+(v.itens.length===1?' produto · ':' produtos · ')+R(v.total)).join('\n');
+ const n=x=>String(Math.round(x*1000)/1000).replace('.',','),F=porForma();
+ let t='*Kostta Loja · Modo Blecaute · movimento*\n'+((MOV&&MOV.id)?MOV.id+'\n':'')
+  +((MOV&&MOV.loja)?MOV.loja+'\n':'')+hora(VH[0].ts)+' a '+hora(VH[VH.length-1].ts)+'\n\n';
+ t+='*Tickets ('+VH.length+')*\n'+VH.map((v,i)=>tkRot(v,i)+' · '+hora(v.ts)+' · '+v.itens.length+(v.itens.length===1?' produto · ':' produtos · ')+R(v.total)+' · '+pagRot(v)).join('\n');
+ t+='\n\n*Por forma de pagamento*\n'+F.map(x=>'• '+x.pag+': '+R(x.total)+' ('+x.n+(x.n===1?' ticket)':' tickets)')).join('\n')
+  +(temDividido()?'\n_tickets divididos entram em cada forma pelo valor correspondente_':'');
  const c=consolidado();
  t+='\n\n*Produtos vendidos ('+c.length+')*\n'+c.map(x=>'• '+x.cod+' · '+x.desc+' · '+n(x.q)+' un · '+R(x.v)).join('\n');
- return t+'\n\n*TOTAL VENDIDO: '+R(vhtotal())+'*'}
+ return t+'\n\n*TOTAL DO MOVIMENTO: '+R(vhtotal())+'*'}
 async function vhshare(tipo){
  if(!VH.length){vhmsg('Nenhuma venda fechada ainda.',1);return}
  const t=tipo==='resumo'?vhresumo():vhtexto();
@@ -1900,20 +1974,61 @@ async function vhcsv(){
  if(!VH.length){vhmsg('Nenhuma venda fechada ainda.',1);return}
  const z=n=>String(n).padStart(2,'0'),d=new Date(),q=s=>{s=String(s==null?'':s);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},f=v=>Number(v||0).toFixed(2).replace('.',',');
  const L=[];VH.forEach((v,i)=>{const dt=new Date(v.ts),ts=dt.getFullYear()+'-'+z(dt.getMonth()+1)+'-'+z(dt.getDate())+' '+z(dt.getHours())+':'+z(dt.getMinutes());
-  v.itens.forEach(x=>L.push([i+1,ts,x.cod,x.ean,x.desc,String(x.q).replace('.',','),f(x.pv),f(x.q*x.pv)].map(q).join(';')))});
- const csv='\uFEFF'+'venda;data_hora;cod_interno;ean;descricao;quantidade;preco_venda;subtotal\r\n'+L.join('\r\n')+'\r\n;;;;;;TOTAL;'+f(vhtotal())+'\r\n';
+  v.itens.forEach(x=>L.push([v.tk||i+1,pagRot(v),ts,x.cod,x.ean,x.desc,String(x.q).replace('.',','),f(x.pv),f(x.q*x.pv)].map(q).join(';')))});
+ const F=porForma().map(x=>[';;;;;;;'+q(x.pag),f(x.total)].join(';')).join('\r\n');
+ const csv='\uFEFF'+'ticket;forma_pagamento;data_hora;cod_interno;ean;descricao;quantidade;preco_venda;subtotal\r\n'+L.join('\r\n')
+  +'\r\n'+F+'\r\n;;;;;;;TOTAL;'+f(vhtotal())+'\r\n';
  await entrega('Kostta_blecaute_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.csv',csv,'text/csv;charset=utf-8','#vhmsg')}
 function vhmsg(t,e){const m=$('#vhmsg');m.className=e?'hint err':'hint';m.innerHTML=t||''}
 function vhdraw(){
- const el=$('#vhist');
- if(!VH.length){el.innerHTML='<p class="hint">Nenhuma venda fechada. Monte a lista acima e toque em Fechar venda.</p>';$('#vhbtn').hidden=true;return}
- $('#vhbtn').hidden=false;
+ const el=$('#vhist');vmovhDraw();
+ if(!VH.length){el.innerHTML='<p class="hint">Nenhum ticket fechado. Monte a lista acima e toque em Fechar ticket: o movimento abre no primeiro ticket.</p>';
+  $('#vhbtn').hidden=true;$('#vhbtn2').hidden=true;return}
+ $('#vhbtn').hidden=false;$('#vhbtn2').hidden=false;
  const c=consolidado(),n=x=>String(Math.round(x*1000)/1000).replace('.',',');
- const s=vhnum();
- el.innerHTML='<div class="tot"><div><small>Vendas</small><b>'+s.vendas+'</b></div><div><small>Itens</small><b>'+n(s.itens)+'</b></div><div class="big"><small>Total vendido</small><b>'+R(s.total)+'</b></div></div>'
- +'<div class="gm" style="margin-top:8px"><div><small>Produtos</small><b>'+c.length+'</b></div><div><small>Ticket médio</small><b>'+R(s.ticket)+'</b></div><div><small>Período</small><b style="font-size:12.5px">'+hora(s.ini)+' › '+hora(s.fim)+'</b></div></div>'
- +'<details class="hint"><summary>Vendas fechadas</summary>'+VH.map((v,i)=>(i+1)+') '+hora(v.ts)+' · '+v.itens.length+' prod. · <b>'+R(v.total)+'</b>'+(logado()&&!v.nuvem?' <span class="badge c-warn">a enviar</span>':'')+' <button class="vx" data-vh="'+i+'" title="Excluir venda">✕</button>').join('<br>')+'</details>'
+ const s=vhnum(),F=porForma();
+ el.innerHTML=((MOV&&MOV.id)?'<p class="hint" style="margin:0 0 7px">Movimento <b>'+esc(MOV.id)+'</b></p>':'')
+ +'<div class="tot"><div><small>Tickets</small><b>'+s.vendas+'</b></div><div><small>Itens</small><b>'+n(s.itens)+'</b></div><div class="big"><small>Total do movimento</small><b>'+R(s.total)+'</b></div></div>'
+ +'<small class="rot">Por forma de pagamento</small>'
+ +'<div class="pgt">'+F.map(x=>'<div><span>'+esc(x.pag)+'<small> · '+x.n+(x.n===1?' ticket':' tickets')+'</small></span><b>'+R(x.total)+'</b></div>').join('')+'</div>'
+ +'<div class="gm" style="margin-top:8px"><div><small>Produtos</small><b>'+c.length+'</b></div><div><small>Ticket médio</small><b>'+R(s.ticket)+'</b></div><div><small>Aberto desde</small><b style="font-size:12.5px">'+hora(s.ini)+'</b></div></div>'
+ +'<details class="hint"><summary>Tickets do movimento</summary>'+VH.map((v,i)=>'<span class="tkn">'+String(v.tk||i+1).padStart(3,'0')+'</span>'+hora(v.ts)+' · '+v.itens.length+' prod. · <b>'+R(v.total)+'</b><span class="pgb">'+esc(pagRot(v))+'</span>'+(logado()&&!v.nuvem?' <span class="badge c-warn">a enviar</span>':'')+' <button class="vx" data-vh="'+i+'" title="Excluir ticket">✕</button>').join('<br>')+'</details>'
  +'<details class="hint"><summary>Produtos vendidos</summary>'+c.map(x=>esc(x.cod)+' · '+esc(x.desc)+' · '+n(x.q)+' un · <b>'+R(x.v)+'</b>').join('<br>')+'</details>'}
+function vmovhDraw(){
+ const el=$('#vmovh');if(!el)return;
+ if(!MOVS.length){el.innerHTML='';return}
+ el.innerHTML='<details class="hint" style="margin-top:9px"><summary>Movimentos fechados ('+MOVS.length+')</summary>'
+  +MOVS.slice().reverse().map(m=>'<div style="margin:7px 0"><b>'+esc(m.id)+'</b>'+(m.nuvem?'':' <span class="badge c-warn">a enviar</span>')
+   +'<br>'+hora(m.ini)+' › '+hora(m.fim)+' · '+m.tickets+(m.tickets===1?' ticket · ':' tickets · ')+'<b>'+R(m.total)+'</b>'
+   +'<br>'+(m.formas||[]).map(f=>esc(f.pag)+' '+R(f.total)).join(' · ')
+   +' <button class="btn" data-movr="'+esc(m.id)+'" style="height:30px;padding:0 10px;font-size:12.5px;margin-top:4px">Relatório</button></div>').join('')
+  +'</details>'}
+async function movEnvia(m){
+ await sb('/rest/v1/movimentos?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:[{id:m.id,loja:m.loja||null,aparelho:m.aparelho||null,aberto_em:iso(m.ini),fechado_em:iso(m.fim),
+   tickets:m.tickets,itens:m.itens,total:m.total,formas:m.formas,produtos:m.produtos}]});
+ m.nuvem=true;movSalva();return true}
+async function vhFecha(){
+ if(!VH.length){vhmsg('Nenhum ticket neste movimento.',1);return}
+ const s=vhnum(),F=porForma();
+ if(!confirm('Fechar o período?\n\n'+s.vendas+(s.vendas===1?' ticket':' tickets')+' · '+R(s.total)+'\n'
+  +F.map(x=>x.pag+': '+R(x.total)).join('\n')
+  +'\n\nO relatório fica guardado para consulta e um movimento novo começa do zero.'))return;
+ const M=movAtual();
+ const reg={id:M.id,loja:M.loja||LOJA||'',aparelho:M.aparelho||APAR||'',ini:M.ini||VH[0].ts,fim:Date.now(),
+  tickets:s.vendas,itens:Math.round(s.itens*1000)/1000,total:Math.round(s.total*100)/100,
+  formas:F.map(x=>({pag:x.pag,n:x.n,total:Math.round(x.total*100)/100})),
+  produtos:consolidado().map(x=>({cod:x.cod,desc:x.desc,q:x.q,v:Math.round(x.v*100)/100})),
+  texto:vhtexto(),nuvem:false};
+ MOVS.push(reg);if(MOVS.length>60)MOVS=MOVS.slice(-60);
+ VH=[];vhsalva();movNovo();movSalva();vdraw();
+ vhmsg('✓ Período fechado: <b>'+reg.tickets+(reg.tickets===1?' ticket':' tickets')+' · '+R(reg.total)+'</b>. Guardado em Movimentos fechados; um movimento novo já está aberto.');
+ try{await movShare(reg)}catch(e){}
+ if(logado())movEnvia(reg).then(()=>{vmovhDraw()}).catch(()=>{})}
+async function movShare(m){
+ const t=m.texto||'';if(!t)return;
+ try{if(navigator.share){await navigator.share({title:'Movimento '+m.id,text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(t);vhmsg($('#vhmsg').innerHTML+'<br>Relatório copiado: cole no WhatsApp.')}catch(e){}}
 function vtotal(){let n=0,itens=0,soma=0;VD.forEach(x=>{if(x.on){n++;itens+=x.q;soma+=x.q*x.pv}});return {n,itens,soma}}
 function vtexto(){const t=vtotal(),z=n=>String(n).padStart(2,'0'),d=new Date();
  return '*Kostta Loja · Modo Blecaute*\n'+z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes())+'\n\n'
@@ -1929,6 +2044,7 @@ function vdraw(){
   +'<input class="vq" inputmode="decimal" data-vq="'+i+'" value="'+String(x.q).replace('.',',')+'">'
   +'<div class="vt"><b>'+R(x.q*x.pv)+'</b></div><button class="vx" data-vr="'+i+'" title="Remover">✕</button></div>').join('');
  $('#vtot').innerHTML='<div class="tot"><div><small>Produtos</small><b>'+t.n+'</b></div><div><small>Itens</small><b>'+String(Math.round(t.itens*1000)/1000).replace('.',',')+'</b></div><div class="big"><small>Total</small><b>'+R(t.soma)+'</b></div></div>';
+ $('#vpag').hidden=!VD.length;vpagDraw();
  $('#vbtn').hidden=!VD.length}
 async function vshare(){
  const t=vtexto();
@@ -2022,12 +2138,14 @@ async function embSync(silencioso){
   if(!silencioso)nuvem('✓ Embalagens sincronizadas: '+le.length+' salvas, '+novas+' recebidas de outros aparelhos'+(na?' · '+na+' associações novas':'')+'.')}
  catch(e){if(!silencioso)nuvem('Não foi possível sincronizar as embalagens ('+esc(e.message)+').',1)}}
 async function vendaEnvia(v){
- const r=await sb('/rest/v1/vendas',{method:'POST',headers:{Prefer:'return=minimal'},body:{aparelho:APAR||'sem nome',total:v.total,itens:v.itens}});
+ const r=await sb('/rest/v1/vendas',{method:'POST',headers:{Prefer:'return=minimal'},body:{aparelho:APAR||'sem nome',total:v.total,itens:v.itens,ticket:v.tk||null,forma_pagamento:v.pag||null,pagamentos:v.pags||null,movimento:v.mov||null,loja:(MOV&&MOV.loja)||LOJA||null}});
  v.nuvem=true;vhsalva();return r}
 async function sincroniza(silencioso){
  if(!logado()){if(!silencioso)nuvem('Entre na nuvem para sincronizar.',1);return}
+ const pm=MOVS.filter(m=>!m.nuvem);
+ for(const m of pm){try{await movEnvia(m)}catch(e){}}
  const pend=VH.filter(v=>!v.nuvem);
- if(!pend.length){if(!silencioso)nuvem('Nada pendente para enviar.');return}
+ if(!pend.length){if(!silencioso)nuvem(pm.length?'✓ '+pm.length+(pm.length===1?' movimento enviado.':' movimentos enviados.'):'Nada pendente para enviar.');return}
  if(!silencioso)nuvem('Enviando '+pend.length+(pend.length===1?' venda…':' vendas…'));
  let ok=0;
  for(const v of pend){try{await vendaEnvia(v);ok++}catch(e){if(!silencioso)nuvem('Enviadas '+ok+' de '+pend.length+'. Erro: '+esc(e.message),1);vdraw();return}}
@@ -2134,7 +2252,7 @@ function nuvemDraw(){
  const el=id=>$('#'+id);
  if(logado()){
   el('napar').onchange=e=>{APAR=e.target.value.trim().slice(0,40);LS.set('aparelho',APAR);nuvemDraw();nuvem('Nome do aparelho salvo.')};
-  el('nsinc').onclick=()=>{sincroniza();pdSinc(true);pdBaixa();libSync(true);laySync(true);entBaixa(true).then(()=>{try{histDraw()}catch(e){}})};el('nemb').onclick=()=>embSync();el('nbaixa').onclick=()=>gradeBaixa(true);
+  el('nsinc').onclick=()=>{sincroniza();pdSinc(true);pdBaixa();libSync(true);laySync(true);pagSync();entBaixa(true).then(()=>{try{histDraw()}catch(e){}})};el('nemb').onclick=()=>embSync();el('nbaixa').onclick=()=>gradeBaixa(true);
   const pb=el('npub');if(pb)pb.onclick=gradePublica;
   el('nsair').onclick=()=>{sbLogout();nuvemDraw();nuvem('Sessão encerrada neste aparelho.')}}
  else{
@@ -2142,7 +2260,7 @@ function nuvemDraw(){
    const em=el('nmail').value.trim(),se=el('nsenha').value;
    if(!em||!se){nuvem('Informe e-mail e senha.',1);return}
    nuvem('Entrando…');
-   try{await sbLogin(em,se);nuvemDraw();nuvem('✓ Conectado como '+esc(SESS.email));gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true)},1200)}
+   try{await sbLogin(em,se);nuvemDraw();nuvem('✓ Conectado como '+esc(SESS.email));gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true);pagSync()},1200)}
    catch(e){nuvem(esc(e.message),1)}};
   el('nsenha').onkeydown=e=>{if(e.key==='Enter')el('nentra').onclick()}}}
 let PD=LS.get('pedido',{forn:'',itens:[]}), PED=LS.get('pedidos',[]), PEDAS=LS.get('pedas',{}), PBQ={};
@@ -2941,6 +3059,58 @@ function xpdetDraw(){
   +'<div class="btns"><button class="btn" data-xtroca="1">Trocar pedido</button>'+((raw.length&&!demo)?'':'<button class="btn pri" data-xnota="1">Carregar nota fiscal</button>')+'</div></div>'}
 let LOJAS=LS.get('lojas',['Loja 01','Loja 02','Loja 03']), LOJA=LS.get('loja','');
 let PRZ=LS.get('prazos',['À vista','7 dias','14 dias','21 dias','28 dias','28/35/42 dias']);
+/* ===== formas de pagamento do Modo Blecaute ===== */
+let PAGS=LS.get('pags',['Dinheiro','PIX','Cartão de débito','Cartão de crédito','Voucher / vale']);
+let VPAG=LS.get('vpag',''),VDIV=false,VDV={};
+function vdvSoma(){return Math.round(PAGS.reduce((a,p)=>a+num(VDV[p]),0)*100)/100}
+function vdvFalta(){return Math.round((vtotal().soma-vdvSoma())*100)/100}
+function pagRot(v){
+ if(v&&v.pags&&v.pags.length>1)return v.pags.map(x=>x.p+' '+R(x.v)).join(' + ');
+ return (v&&(v.pag||(v.pags&&v.pags[0]&&v.pags[0].p)))||'não informada'}
+function pagSalva(){LS.set('pags',PAGS);pagDraw();if(logado())pagEnvia().catch(()=>{})}
+function pagMsg(t,e){const m=$('#pagm');if(m){m.className=e?'hint err':'hint';m.innerHTML=t||''}}
+function pagDraw(){
+ const el=$('#pagl');
+ if(el)el.innerHTML=PAGS.length
+  ?'<div class="btns" style="margin-top:8px">'+PAGS.map((x,i)=>'<span class="chip">'+esc(x)+' <button class="vx" data-pagx="'+i+'">✕</button></span>').join('')+'</div>'
+  :'<p class="hint err">Nenhuma forma cadastrada. Sem isso não dá para fechar ticket.</p>';
+ vpagDraw()}
+function vpagDraw(){
+ const el=$('#vpag');if(!el)return;
+ const b=$('#bvf2');
+ if(!PAGS.length){el.innerHTML='<p class="hint err">Cadastre as formas de pagamento em Mais › Ajustes › Formas de pagamento.</p>';return}
+ if(PAGS.indexOf(VPAG)<0)VPAG=PAGS[0];
+ if(PAGS.length<2)VDIV=false;
+ if(!VDIV){
+  el.innerHTML='<small class="rot">Forma de pagamento</small><div class="seg pag">'
+   +PAGS.map(x=>'<button class="chip'+(x===VPAG?' on':'')+'" data-vpg="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
+   +(PAGS.length>1?'<div class="btns"><button class="btn" id="vdivb">Dividir o pagamento</button></div>':'');
+  if(b)b.textContent='Fechar ticket · '+VPAG;return}
+ el.innerHTML='<small class="rot">Pagamento dividido</small><div class="dv">'
+  +PAGS.map(x=>{const v=VDV[x]||'';
+   return '<div><span>'+esc(x)+'</span><input inputmode="decimal" data-dv="'+esc(x)+'"'+(num(v)>0?' class="on"':'')+' value="'+esc(v)+'" placeholder="0,00"><button data-dvr="'+esc(x)+'">resto</button></div>'}).join('')
+  +'</div><p id="vdvf" class="hint"></p>'
+  +'<div class="btns"><button class="btn" id="vdivb">Voltar para forma única</button></div>';
+ vdvMsg();
+ if(b)b.textContent='Fechar ticket dividido'}
+function vdvMsg(){
+ const el=$('#vdvf');if(!el)return;
+ const f=vdvFalta(),s=vdvSoma();
+ el.className=Math.abs(f)<0.005?'hint':'hint err';
+ el.innerHTML=Math.abs(f)<0.005
+  ?'✓ '+R(s)+' — fecha com o total do ticket.'
+  :(f>0?'Falta <b>'+R(f)+'</b> para fechar os '+R(vtotal().soma)+'.':'Passou <b>'+R(-f)+'</b> do total de '+R(vtotal().soma)+'.')}
+async function pagEnvia(){
+ await sb('/rest/v1/formas_pagamento?on_conflict=nome',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:PAGS.map((x,i)=>({nome:x,ordem:i,ativa:true,atualizado:iso(Date.now())}))})}
+async function pagSync(){
+ if(!logado())return;
+ try{
+  const L=await (await sb('/rest/v1/formas_pagamento?select=nome,ordem,ativa&ativa=is.true&order=ordem')).json();
+  if(L&&L.length){const novo=L.map(x=>x.nome).filter(Boolean);
+   if(novo.join('|')!==PAGS.join('|')){PAGS=novo;LS.set('pags',PAGS);pagDraw()}}
+  else await pagEnvia()}
+ catch(e){}}
 function lojaDraw(){
  const el=$('#lojal');
  if(el)el.innerHTML=LOJAS.length?'<div class="btns" style="margin-top:8px">'+LOJAS.map((x,i)=>'<span class="chip">'+esc(x)+' <button class="vx" data-lojx="'+i+'">✕</button></span>').join('')+'</div>':'<p class="hint">Nenhuma loja cadastrada.</p>';
@@ -3329,6 +3499,25 @@ function tstDraw(){
 $('#btst').onclick=()=>{const el=$('#ptst');el.hidden=!el.hidden;tstDraw()};
 $('#blojas').onclick=()=>{const el=$('#plojas');el.hidden=!el.hidden;if(!el.hidden)lojaDraw()};
 $('#bprz').onclick=()=>{const el=$('#pprz3');el.hidden=!el.hidden;if(!el.hidden)przDraw()};
+$('#bpag').onclick=()=>{const el=$('#ppag3');el.hidden=!el.hidden;if(!el.hidden){pagDraw();pagSync()}};
+$('#pagb').onclick=()=>{const v=$('#pagi').value.trim();if(!v)return;
+ if(PAGS.some(x=>H(x)===H(v))){pagMsg('Essa forma já está cadastrada.',1);return}
+ PAGS.push(v);$('#pagi').value='';pagSalva();pagMsg('“'+esc(v)+'” adicionada.')};
+$('#pagi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#pagb').onclick()}};
+$('#pagl').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pagx]'):null;if(!b)return;
+ const i=+b.dataset.pagx,nome=PAGS[i];
+ const usada=VH.some(v=>v.pag===nome);
+ if(usada&&!confirm('“'+nome+'” já foi usada em '+VH.filter(v=>v.pag===nome).length+' ticket(s) deste movimento. Tirar da lista mesmo assim? Os tickets já fechados continuam com ela.'))return;
+ PAGS.splice(i,1);if(VPAG===nome)VPAG=PAGS[0]||'';LS.set('vpag',VPAG);pagSalva();pagMsg('“'+esc(nome)+'” removida.')};
+$('#vpag').onclick=e=>{
+ const t=e.target,c=s2=>t.closest?t.closest(s2):null;
+ const b=c('[data-vpg]');if(b){VPAG=b.dataset.vpg;LS.set('vpag',VPAG);vpagDraw();return}
+ if(c('#vdivb')){VDIV=!VDIV;if(!VDIV)VDV={};vpagDraw();return}
+ const r=c('[data-dvr]');
+ if(r){const p=r.dataset.dvr;VDV[p]='';const f=Math.round((vtotal().soma-vdvSoma())*100)/100;
+  VDV[p]=f>0.004?String(f.toFixed(2)).replace('.',','):'';vpagDraw();return}};
+$('#vpag').oninput=e=>{const i=e.target;if(!i||!i.dataset||i.dataset.dv==null)return;
+ VDV[i.dataset.dv]=i.value;i.classList.toggle('on',num(i.value)>0);vdvMsg()};
 $('#vfi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)vfoto(f)};
 $('#vfi2').onchange=$('#vfi').onchange;
 $('#bvf').onclick=()=>{vmsg('Abrindo a câmera…');$('#vfi').click()};
@@ -3345,7 +3534,9 @@ $('#bvs').onclick=vshare;$('#bvc').onclick=vcsv;$('#bvf2').onclick=vfecha;
 $('#bvht').onclick=totalLoja;
 $('#bvhr').onclick=()=>vhshare('resumo');$('#bvhs').onclick=()=>vhshare('detalhe');$('#bvhc').onclick=vhcsv;
 $('#vhist').onclick=e=>{const i=e.target.dataset.vh;if(i!=null){VH.splice(+i,1);vhsalva();vdraw();vhmsg('Venda excluída.')}};
-$('#bvhz').onclick=()=>{if(!VH.length)return;if(!confirm('Encerrar o período e apagar as '+VH.length+' vendas fechadas? Compartilhe ou exporte antes.'))return;VH=[];vhsalva();vdraw();vhmsg('Período encerrado.')};
+$('#bvhz').onclick=vhFecha;
+$('#vmovh').onclick=e=>{const b=e.target.closest?e.target.closest('[data-movr]'):null;if(!b)return;
+ const m=MOVS.find(x=>x.id===b.dataset.movr);if(m)movShare(m)};
 $('#bvl').onclick=()=>{if(!VD.length)return;VD=[];vsalva();vdraw();vmsg('Lista zerada.')};
 $('#bgpub').onclick=()=>{aba('aj');gradePublica()};
 $('#bgbaixa').onclick=()=>{aba('aj');gradeBaixa(true)};
@@ -3388,9 +3579,9 @@ $('#bfi').onclick=()=>$('#fi').click();$('#bfi2').onclick=()=>$('#fi2').click();
 $('#bxml').onclick=buscaXml;$('#bck').onclick=copiaChave;
 if(!PD.itens||!PD.itens.length){PD.itens=[];PD.edit=null;PD.ok=false}else if(PD.edit&&!PD.itens.some(x=>x.id===PD.edit))PD.edit=null;
 params();draw();vdraw();pddraw();pdModo(PMODO,true);xetapa();ajustaFixa();
-window.addEventListener('resize',ajustaFixa);try{if(window.visualViewport)window.visualViewport.addEventListener('resize',ajustaFixa)}catch(e){}$('#pforn').value=PD.forn||'';if(!PD.loja&&LOJA)PD.loja=LOJA;przDraw();lojaDraw();nuvemDraw();
+window.addEventListener('resize',ajustaFixa);try{if(window.visualViewport)window.visualViewport.addEventListener('resize',ajustaFixa)}catch(e){}$('#pforn').value=PD.forn||'';if(!PD.loja&&LOJA)PD.loja=LOJA;przDraw();lojaDraw();pagDraw();movAtual();nuvemDraw();
 aba('home');
-if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true)},1200)},800);
+if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true);pagSync()},1200)},800);
 try{libBadge()}catch(e){}
 (async()=>{try{
  const u=new URL(location.href);
