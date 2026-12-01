@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.11.30o (confira em Mais → Ajustes) · cache `kostta-v43`
+- **Versão:** 2026.12.01q (confira em Mais → Ajustes) · cache `kostta-v45`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -16,9 +16,10 @@ Quatro abas na barra de baixo:
 | **Pedidos** | Montar o pedido de compra. Lê o PDF do fornecedor, ou item a item pelo código de barras. |
 | **Conferir** | Receber a mercadoria: cruza a NF-e com o pedido e com a Grade do ERP e aponta o que está fora. |
 | **Liberar** | Fila do que está parado esperando um ajuste da retaguarda para poder ir à gôndola. |
+| **Validade** | Prevenção de perdas: produto perto do vencimento e a ação para não virar prejuízo. |
 | **Mais** | Modo Blecaute (venda sem energia), Histórico de compras, Grade do ERP e Ajustes. |
 
-Ao abrir, o app mostra a marca, a barra de abas e **um cartão com a fila de liberação**: quantos produtos estão parados esperando a retaguarda e há quanto tempo o mais antigo espera. Um toque leva para a aba Liberar. Depois de **3 minutos parado**, o app volta sozinho para essa tela: entre um uso e outro ele vira um painel da fila. Nada se perde — o pedido em andamento continua onde estava, é só tocar na aba. A única exceção é o PDF compartilhado do WhatsApp, que já cai direto em **Pedidos** com o pedido lido.
+Ao abrir, o app mostra a marca, a barra de abas e **um cartão com a fila de liberação**: quantos produtos estão parados esperando a retaguarda e há quanto tempo o mais antigo espera. Um toque leva para a aba Liberar. Embaixo dele, quando houver, o cartão dos produtos perto do vencimento. Depois de **3 minutos parado**, o app volta sozinho para essa tela: entre um uso e outro ele vira um painel da fila. Nada se perde — o pedido em andamento continua onde estava, é só tocar na aba. A única exceção é o PDF compartilhado do WhatsApp, que já cai direto em **Pedidos** com o pedido lido.
 
 ---
 
@@ -95,7 +96,36 @@ Mostra quantos estão na fila, há quanto tempo está o mais antigo e quantos fo
 
 ---
 
-## 4. Mais
+## 4. Validade — prevenção de perdas
+
+Produto com validade curta registrado a tempo é dinheiro que volta; esquecido, é prejuízo. A aba existe para cobrar a ação enquanto ainda dá.
+
+**Registrar** leva um toque: leia o código de barras (ou procure na Grade), informe a quantidade e a data de validade. O app já mostra quantos dias faltam e quanto está em risco, usando o custo do produto.
+
+A lista vem ordenada pelo que vence primeiro, com três faixas — **atenção** em 30 dias, **urgente** em 15, **crítico** em 7. Os prazos mudam em **Mais › Ajustes › Alertas de validade**.
+
+Tocando no produto, quatro caminhos:
+
+| Ação | O que acontece |
+|---|---|
+| **Rebaixar o preço** | Você informa o preço novo e o pedido entra na **fila Liberar**. O Everaldo muda no ERP e marca feito — mesmo caminho dos outros ajustes de preço. |
+| **Trocar com o fornecedor** | Anote o fornecedor. Ao montar o próximo pedido dele, o app avisa e inclui o item já marcado como **troca**, para vir bonificado na nota. |
+| **Transferir para outra loja** | Escolha a loja de destino. Por ora o app registra a intenção e o valor. |
+| **Retirar de circulação** | Produto fora de venda. Vira a perda efetiva — o número que o módulo existe para diminuir. |
+
+### Comprovação com foto
+
+Fornecedor costuma pedir foto para aceitar a troca. Dentro do produto há dois espaços fixos: **data de validade** e **quantidade**. Toque, fotografe, pronto — a foto é reduzida e guardada no aparelho, e sobe para a nuvem quando houver internet. Dá para acrescentar outras fotos se precisar.
+
+Com as duas no lugar, **Mandar para o fornecedor** envia pelo WhatsApp as fotos anexadas e o texto com produto, código, **quantidade, custo unitário e valor total**, validade e data do registro. Na lista o produto passa a mostrar **📷 comprovado**.
+
+No fim, você conclui: vendeu, trocou, transferiu, ou virou perda. O painel soma **em risco**, **recuperado**, **perda** e o **percentual solucionado**. Relatório para o grupo e CSV para a planilha ficam no rodapé da aba.
+
+Tudo sincroniza entre as quatro lojas: o que a Loja 01 registra, a retaguarda e as outras enxergam.
+
+---
+
+## 5. Mais
 
 - **Modo Blecaute** — venda sem energia: lê o código, monta a lista, fecha **tickets** e gera o relatório do movimento. Não emite documento fiscal nem baixa estoque.
 
@@ -116,7 +146,7 @@ Conferido, **Fechamento do Período** guarda o relatório (tickets, formas, prod
 
 ---
 
-## 5. Instalação
+## 6. Instalação
 
 A tela de abertura traz **Instalar app**, diagnóstico embutido (navegador, manifest, ícones, service worker, https) e alternativa por "abrir no Chrome". Fluxo: ler o QR code → instalar → entrar na nuvem → baixar a Grade → usar. Cartaz com QR em `Kostta_Loja_instalacao.pdf`.
 
@@ -124,14 +154,14 @@ Depois de instalar: **Mais → Ajustes → Nuvem** para entrar, e **Configuraç�
 
 ---
 
-## 6. Publicar uma versão nova
+## 7. Publicar uma versão nova
 
 1. Baixe o `.zip` da versão.
 2. No repositório, substitua `index.html` e `sw.js` (e `manifest.webmanifest` se tiver mudado).
 3. Espere o "pages build and deployment" ficar verde em **Actions** (1 a 3 minutos).
 4. Abra o app e confira a versão em **Mais → Ajustes**. Se continuar a anterior, feche e reabra uma vez.
 
-## 7. Banco de dados
+## 8. Banco de dados
 
 Rode cada script uma vez no **SQL Editor** do Supabase:
 
@@ -143,13 +173,15 @@ Rode cada script uma vez no **SQL Editor** do Supabase:
 | `supabase-entregas.sql` | `entregas` (histórico de compras) |
 | `supabase-liberacoes.sql` | `liberacoes` (fila para a retaguarda) |
 | `supabase-layouts.sql` | `layouts` e `dicionario` (leitura de PDF) |
+| `supabase-movimento.sql` | `formas_pagamento`, `movimentos` e as colunas de ticket em `vendas` |
+| `supabase-validades.sql` | `validades` (prevenção de perdas) |
 | `supabase-limpar-testes.sql` | apaga lançamentos de teste, preserva Grade e aprendizado |
 
 `keepalive.yml` (em `.github/workflows/`) mantém o projeto gratuito ativo às segundas e quintas. Os segredos `SUPABASE_URL` e `SUPABASE_KEY` ficam em Settings → Secrets and variables → Actions.
 
 **Segurança:** só a chave *publishable* fica no app, protegida por RLS. A chave `service_role` nunca é usada nem compartilhada.
 
-## 8. Quando algo não funciona
+## 9. Quando algo não funciona
 
 | Sintoma | O que fazer |
 |---|---|
@@ -161,7 +193,7 @@ Rode cada script uma vez no **SQL Editor** do Supabase:
 | Produto não encontrado na Grade | A Grade pode estar velha: republique pelo computador em Mais → Grade. |
 | Compartilhar do WhatsApp não mostra o app | Android: desinstale e instale de novo uma vez. iPhone: não existe, salve em Arquivos. |
 
-## 9. Limitações conhecidas
+## 10. Limitações conhecidas
 
 - Cada aparelho guarda uma cópia local para funcionar sem internet. Grade, pedidos, conferências, histórico, fila, layouts e dicionário são compartilhados pela nuvem; os tickets do Modo Blecaute e os movimentos fechados sobem para a nuvem (`vendas`, `movimentos`) e ficam também no aparelho que os fez.
 - PDF digitalizado (foto de papel) não tem texto para extrair: depende de OCR, que erra número em tabela.
@@ -173,6 +205,6 @@ Rode cada script uma vez no **SQL Editor** do Supabase:
 - O histórico de compras começa na primeira nota enviada para a nuvem; entregas anteriores ao app não entram.
 - Os indicadores da fila (tempo até liberar, resolvido no mesmo dia) só existem a partir do momento em que a retaguarda passa a marcar como feito no app.
 
-## 10. Como as mudanças são testadas
+## 11. Como as mudanças são testadas
 
 Ambiente em `/tmp/t`: jsdom carregando o `index.html` como navegador, mock HTTP em Python imitando o Supabase, e Playwright com Chromium para conferir em tamanho de celular (Android e iPhone). Toda alteração passa por essa bateria antes de virar pacote.
