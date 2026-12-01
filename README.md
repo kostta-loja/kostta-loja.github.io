@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.12.01t (confira em Mais → Ajustes) · cache `kostta-v48`
+- **Versão:** 2026.12.01u (confira em Mais → Ajustes) · cache `kostta-v49`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -55,6 +55,8 @@ Em todos eles a aritmética continua decidindo: o app testa qual campo é a quan
 ### Preencher os custos
 
 Quando o pedido vem sem preço — ou alguma linha fica em branco — aparece **Preencher os custos (N)** acima dos botões. Ele abre a lista só dos itens que faltam, um campo por linha: digite e toque em **seguir** no teclado para ir ao próximo, sem abrir e fechar cada item. Quem já foi comprado antes nesta loja traz o botão **último R$ X**, que preenche em um toque. O total do pedido vai se atualizando enquanto você digita, e o que ficar em branco continua sem custo — o preço entra na conferência da nota.
+
+Cabeçalho espalhado em várias linhas (`Preço / unitário / bruto` um sobre o outro) também é tratado, e o app compara a soma com **Valor produtos** quando o PDF traz esse campo — é o número que corresponde às linhas, ao contrário do "Valor total", que já inclui ST e desconto. Quando só há o valor total, o app procura a ST nas colunas e diz quanto dela entrou na diferença.
 
 Tabela com **sub-linha de detalhe** (`Emb.:`, `NCM:`, `Cod. Barras:`) também é tratada: essas linhas saem da grade de colunas, e o **código de barras delas é aproveitado** para reconhecer o produto na Grade.
 

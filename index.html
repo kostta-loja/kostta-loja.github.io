@@ -704,7 +704,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.01t';
+const VER='2026.12.01u';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1127,8 +1127,14 @@ function pgCab(V){let m=null;
   if(!(u.includes('q')||u.includes('pc')||u.includes('tot')))return;
   if(!m||u.length>m.n)m={i:i,n:u.length,linha:l}});
  return m}
-function pgFim(V,ini){for(let i=ini+1;i<V.length;i++){const t=H(V[i].its.map(s=>s.t).join(' '));
- if(/^(TOTAL|VALOR TOTAL|TOTAL GERAL|SUBTOTAL|OBSERVA|CONDI|TOTAIS|RESUMO)/.test(t))return i;
+function pgFim(V,ini){for(let i=ini+1;i<V.length;i++){
+ const l=V[i],t=H(l.its.map(s=>s.t).join(' '));
+ // cabeçalho em várias linhas deixa pedaços como "total o ão líq. unit":
+ // é fim de tabela só quando a linha de total traz algum número
+ const temNum=l.its.some(s=>/\d/.test(s.t)&&nume(s.t,'br')!=null);
+ if(/^(TOTAL|VALOR TOTAL|TOTAL GERAL|SUBTOTAL|TOTAIS|RESUMO)/.test(t))
+  {if(temNum)return i;continue}
+ if(/^(OBSERVA|CONDI)/.test(t))return i;
  if(/TOTAL (DO|GERAL|DA NOTA|PEDIDO)/.test(t))return i}
  return V.length}
 function pgVaos(its,mv){mv=mv||3.5;
@@ -1414,6 +1420,24 @@ function pgDupla(V,fmt0){
 function pgBlocos(F,fmt0){
  const V=pgVisuais(F);
  return pgExpr(V,fmt0)||pgFicha(V,fmt0)||pgDupla(V,fmt0)}
+/* ST na coluna do pedido: o total do PDF costuma incluir, a soma dos produtos não.
+   O rótulo diz "un" em uns e nada em outros, então testa as duas leituras. */
+function pgST(tabs){
+ let porLinha=0,porUn=0,achou=false;
+ (tabs||[]).forEach(r=>{
+  if(!r||r.erro)return;
+  const iq=r.C.findIndex(c=>c.k==='q');
+  r.C.forEach((c,i)=>{
+   const hd=H(c.hd||'');
+   if(!/(^|\s)ST(\s|$)|SUBSTITUI/.test(hd)||/%/.test(hd))return;
+   achou=true;
+   r.L.forEach(l=>{
+    const m=String(l.txt[i]||'').match(/^\s*([\d][\d.,]*)/);if(!m)return;
+    const v=nume(m[1],r.fmt);if(!(v>0))return;
+    porLinha+=v;
+    const q=iq>=0?nume(l.txt[iq],r.fmt):0;
+    porUn+=v*(q>0?q:1)})})});
+ return achou?{linha:Math.round(porLinha*100)/100,un:Math.round(porUn*100)/100}:null}
 function pgItens(r){
  if(!r||r.erro)return [];
  const ix={};r.C.forEach((c,i)=>{if(c.k&&ix[c.k]==null)ix[c.k]=i});
@@ -1432,6 +1456,14 @@ function pgItens(r){
   if(!codf||/^\d{1,3}$/.test(codf)){
    const m=desc.match(/^([A-Z]{1,4}\d{3,10}|\d{1,3}(?:\.\d{3})+|\d{3,10})\s+(?=[A-Za-zÀ-ÿ])/);
    if(m){codf=m[1];desc=desc.slice(m[0].length).trim()}}
+  // número da linha e código do produto podem cair na mesma coluna ("1 9600400864")
+  if(!codf||/^\d{1,3}$/.test(codf)){
+   for(let ci=0;ci<r.C.length;ci++){
+    if(ci===ix.q||ci===ix.pc||ci===ix.tot||ci===ix.desc||ci===ix.ean)continue;
+    const c=r.C[ci],hd=H(c.hd||'');
+    if(!(c.k==='cod'||c.k==='seq'||/^(N|ITEM|SEQ|PRODUTO|C[ÓO]DIGO|COD|SKU|REF)/.test(hd)))continue;
+    const mm=String(l.txt[ci]||'').match(/(?:^|\s)(\d{6,14})(?:\s|$)/);
+    if(mm&&mm[1]!==ean){codf=mm[1];break}}}
   const q=ix.q!=null?nume(l.txt[ix.q],r.fmt):null,
         pc=ix.pc!=null?nume(l.txt[ix.pc],r.fmt):null,
         tot=ix.tot!=null?nume(l.txt[ix.tot],r.fmt):null;
@@ -1476,7 +1508,9 @@ function achaForn(F,cnpj){
   const linha=l.its.map(s=>s.t).join(' '),U=H(linha);
   if(/DADOS DO (CLIENTE|DESTINAT)/.test(U))zonaCli=true;
   else if(/(DADOS DO (FORNEC|EMIT)|ITENS|PRODUTOS)/.test(U))zonaCli=false;
-  const ehCli=zonaCli||CLIROT.test(U);
+  // campo de formulário não é razão social ("Operação fiscal: VENDA DE PRODUÇÃO...")
+  const ehForm=/(OPERA[ÇC][ÃA]O FISCAL|LISTA DE PRE[ÇC]O|TIPO DE PEDIDO|CONDI[ÇC][ÃA]O DE PAG|RAMO DE ATIVIDADE|INSCR|PREVIS[ÃA]O|ORDEM DE COMPRA|DATA DE EMISS|FORMA DE PAG)/.test(U);
+  const ehCli=zonaCli||CLIROT.test(U)||ehForm;
   // a razão social costuma vir quebrada em vários fragmentos: a linha inteira também concorre
   const ims=l.its.length>1?l.its.concat([{t:linha,inteira:1}]):l.its;
   ims.forEach(s=>{
@@ -1488,6 +1522,9 @@ function achaForn(F,cnpj){
    if(t.length<8||t.length>60)return;
    if(!/[A-Za-zÀ-ÿ]{4}/.test(t))return;
    if(/^\d/.test(t))return;
+   // endereço não é fornecedor: nome errado estraga o histórico e a chave do layout
+   if(/^(RUA|R\.|AV|AVENIDA|ROD|RODOVIA|EST(RADA)?|TRAV|PRA[ÇC]A|AL(AMEDA)?|LOTE|QUADRA|BR[- ]?\d)\b/i.test(t))return;
+   if(/\b\d{5}-?\d{3}\b/.test(t))return;
    const emp=/(LTDA|\bS\.?\s?A\.?$|EIRELI|\bME\b|COMERCIO|DISTRIBUI|ATACAD|IND[UÚ]STRIA|ALIMENT|COOPERATIVA|\bCIA\b)/i.test(t)?6:0;
    // a linha inteira só concorre quando parece razão social, senão endereço longo ganharia
    if(s.inteira&&!emp)return;
@@ -1498,7 +1535,11 @@ function achaForn(F,cnpj){
  const bom=cand.filter(c=>c.p>0);
  return bom.length?bom[0].t:(cnpj?('CNPJ '+cnpj):'')}
 /* ---- dicionário: descrição e código do fornecedor → produto do ERP ---- */
-function layK(cnpj,forn){return cnpj||('n'+H(forn||'').replace(/[^A-Z0-9]/g,'').slice(0,24))}
+function layK(cnpj,forn){
+ if(cnpj)return cnpj;
+ // sem CNPJ e sem nome não há chave: guardar viraria um layout só para todos os anônimos
+ const n=H(forn||'').replace(/[^A-Z0-9]/g,'').slice(0,24);
+ return n.length>=4?'n'+n:''}
 function dicK(cnpj,tipo,v){return (cnpj||'')+'|'+tipo+H(v||'')}
 function dicGrava(cnpj,it){
  if(!it.cod||!byCod.has(it.cod))return;
@@ -3064,6 +3105,15 @@ async function pdfLib(){
  lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
  return lib}
 function pgTotal(pgs,fmt){
+ // "Valor produtos" bate com a soma das linhas; "Valor total" já traz imposto e desconto
+ for(let i=pgs.length-1;i>=0;i--){
+  const V=pgVisuais(pgs[i]);
+  for(let k=V.length-1;k>=0;k--){
+   const t=V[k].its.map(s=>s.t).join(' '),u=H(t);
+   if(!/(VALOR|TOTAL) (DOS? )?(PRODUTOS?|MERCADORIAS?)/.test(u))continue;
+   const m=t.match(/(?:PRODUTOS?|MERCADORIAS?)\s*[: ]\s*([\d][\d.,]*)/i);
+   const v=m?nume(m[1],fmt):null;
+   if(v>0)return v}}
  for(let i=pgs.length-1;i>=0;i--){
   const V=pgVisuais(pgs[i]);
   for(let k=V.length-1;k>=0;k--){
@@ -3124,7 +3174,14 @@ function pdAplica(){
  PD.fornok=!P.palpite;
  const cf=$('#pforn');if(cf)cf.value=PD.forn||'';
  const soma=L.reduce((a,i)=>a+(i.q||0)*(i.pc||0),0);
- const bateTot=P.tot&&Math.abs(soma-P.tot)<=Math.max(0.05,P.tot*0.01);
+ const tol=Math.max(0.05,(P.tot||0)*0.01);
+ let bateTot=P.tot&&Math.abs(soma-P.tot)<=tol;
+ P.st=0;
+ if(P.tot&&!bateTot){
+  const st=pgST(P.tabs);
+  if(st){
+   if(Math.abs(soma+st.linha-P.tot)<=tol){bateTot=true;P.st=st.linha}
+   else if(Math.abs(soma+st.un-P.tot)<=tol){bateTot=true;P.st=st.un}}}
  const linhasOk=L.filter(i=>i.bate).length;
  const ligados=L.filter(i=>i.conf).length;
  P.soma=soma;P.bateTot=bateTot;P.linhasOk=linhasOk;P.ligados=ligados;
@@ -3140,7 +3197,7 @@ function pdReaplica(){
  const L=P.itens.map(i=>({desc:i.desc,q:i.q,pc:i.pc,ean:i.ean,un:i.un,codf:i.codf,tot:i.tot,bate:i.bate}));
  PD.itens=[];PBQ={};L.forEach(it=>pdLiga(it,P.cnpj));PD.itens=L;PD.origem='pdf';PD.cnpj=P.cnpj;
  P.soma=L.reduce((a,i)=>a+(i.q||0)*(i.pc||0),0);
- P.bateTot=P.tot&&Math.abs(P.soma-P.tot)<=Math.max(0.05,P.tot*0.01);
+ P.bateTot=P.tot&&Math.abs(P.soma+(P.st||0)-P.tot)<=Math.max(0.05,P.tot*0.01);
  P.linhasOk=L.filter(i=>i.bate).length;P.ligados=L.filter(i=>i.conf).length;
  pdsalva();pddraw();pdResumo()}
 function pdResumo(){
@@ -3153,7 +3210,9 @@ function pdResumo(){
   h+='Este pedido <b>não traz preço</b>: só código, produto e quantidade.<br>'
    +'As quantidades entraram. O custo entra na conferência da nota.';
  }else{
-  h+=P.tot?(P.bateTot?'✔ Confere com o total do PDF ('+R(P.tot)+')':'⚠ Soma '+R(P.soma)+' · o PDF diz '+R(P.tot))
+  h+=P.tot?(P.bateTot?('✔ Confere com o total do PDF ('+R(P.tot)+')'
+    +(P.st>0?'<br><span class="hint" style="color:inherit">Produtos '+R(P.soma)+' + <b>'+R(P.st)+' de ST</b>. O pedido guarda os produtos; a ST entra na nota.</span>':''))
+    :'⚠ Soma '+R(P.soma)+' · o PDF diz '+R(P.tot))
          :'Soma '+R(P.soma)+' · o PDF não traz um total para conferir';
   h+='<br>'+(P.linhasOk===L.length?'✔ Quantidade × preço fecha em todas as linhas'
          :'⚠ '+(L.length-P.linhasOk)+' linha(s) com a conta fora')}
