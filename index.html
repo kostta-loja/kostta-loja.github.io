@@ -76,6 +76,17 @@ a.btn{color:var(--tx)}
 .seg.pag .chip.on{background:var(--pri);color:var(--prit);font-weight:750;box-shadow:0 2px 6px rgba(249,119,7,.28)}
 small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
 /* prevenção de perdas */
+.lay{margin-top:8px}
+.lay>summary{list-style:none;cursor:pointer;font-size:12.5px;color:var(--mut);padding:7px 2px}
+.lay>summary::-webkit-details-marker{display:none}
+.lay>summary b{color:var(--tx)}
+.layl{display:flex;flex-direction:column;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-top:4px}
+.layl>div{display:flex;align-items:center;gap:9px;background:var(--card);padding:9px 11px}
+.layl .nm{flex:1;min-width:0;font-size:13.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layl .nm small{display:block;font-size:11.5px;font-weight:600;color:var(--mut);white-space:normal}
+.layl .st{font-size:11px;font-weight:800;padding:2px 7px;border-radius:7px;white-space:nowrap}
+.layl .st.ok{background:rgba(46,125,50,.14);color:#2E7D32}
+.layl .st.ap{background:rgba(200,136,20,.16);color:#A8730F}
 .fts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:4px 0 2px}
 .ft{position:relative;border:1px dashed var(--bd);border-radius:13px;background:var(--soft);min-height:104px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;overflow:hidden;padding:8px;text-align:center}
@@ -512,6 +523,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <div id="pp-import" hidden>
     <p id="pviad" class="hint" style="margin-top:4px"></p>
     <div class="btns"><button class="btn pri" id="ppdf">Ler PDF do fornecedor</button></div>
+    <div id="playl"></div>
     <div class="btns" style="margin-top:7px"><button class="btn" id="padd">Acrescentar item</button><button class="btn" id="pmais2">O PDF não funcionou</button></div>
     <div id="pp-txt" hidden>
       <p class="hint">Quando o PDF é foto de papel, ou o app não achou a tabela.</p>
@@ -684,7 +696,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.01q';
+const VER='2026.12.01r';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1359,7 +1371,7 @@ async function laySync(silencioso,aviso){
   let d=0;
   D.forEach(r=>{const a=DIC[r.chave],ts=Date.parse(r.atualizado)||0;
    if(!a||ts>(a.t||0)){DIC[r.chave]={c:r.cod_interno,e:r.ean||'',d:r.descricao||'',t:ts||Date.now()};d++}});
-  LAYTS=Date.now();laysSalva();dicSalva();
+  LAYTS=Date.now();laysSalva();dicSalva();try{layDraw()}catch(e){}
   msg('✓ '+Object.keys(LAYS).length+' layouts e '+dicConta()+' produtos no dicionário'+(n+d?' ('+(n+d)+' novidades)':'')+'.')}
  catch(e){msg('Não consegui sincronizar os layouts ('+esc(e.message)+').',1)}}
 function pdColDraw(){
@@ -1996,6 +2008,25 @@ function prvNums(){
  return {risco:Math.round(risco*100)/100,rec:Math.round(rec*100)/100,perd:Math.round(perd*100)/100,
   crit:crit,pct:base>0?Math.round(rec/base*100):null,
   abertos:PRV.filter(prvAberto).length,alerta:prvAlerta().length}}
+/* --- fornecedores cuja leitura o app já aprendeu --- */
+function layLista(){
+ return Object.keys(LAYS).map(k=>Object.assign({chave:k},LAYS[k]))
+  .filter(l=>l&&(l.nome||l.cnpj))
+  .sort((a,b)=>(b.ok||0)-(a.ok||0)||(b.n||0)-(a.n||0)||String(a.nome||'').localeCompare(String(b.nome||'')))}
+function layDraw(){
+ const el=$('#playl');if(!el)return;
+ const L=layLista();
+ if(!L.length){el.innerHTML='<p class="hint" style="margin-top:7px">Nenhum fornecedor aprendido ainda. O app lê o PDF de qualquer fornecedor na primeira vez e vai guardando o jeito de cada um.</p>';return}
+ const firmes=L.filter(l=>(l.ok||0)>=2).length;
+ el.innerHTML='<details class="lay"><summary><b>'+L.length+(L.length===1?' fornecedor':' fornecedores')+'</b> com a leitura aprendida'
+  +(firmes?' · '+firmes+' sem precisar conferir item a item':'')+' ›</summary><div class="layl">'
+  +L.map(l=>{const fx=(l.ok||0)>=2?'ok':'ap',rot=(l.ok||0)>=2?'direto':'aprendendo';
+   return '<div><span class="nm">'+esc(l.nome||'(sem nome)')
+    +'<small>'+(l.n||0)+(l.n===1?' pedido lido':' pedidos lidos')+' · '+(l.ok||0)+' com a conta fechando'
+    +(l.ts?' · '+hora(l.ts):'')+(l.cnpj?'':' · sem CNPJ no PDF')+'</small></span>'
+    +'<span class="st '+fx+'">'+rot+'</span>'
+    +'<button class="vx" data-layx="'+esc(l.chave)+'" title="Esquecer este layout">✕</button></div>'}).join('')
+  +'</div><p class="hint">“direto” = com duas leituras certas o app dispensa a conferência item a item. Esquecer um layout só faz o app reaprender no próximo pedido.</p></details>'}
 /* --- fotos de comprovação: ficam no aparelho (IndexedDB) e sobem para a nuvem --- */
 let IDB=null;
 function idbAbre(){
@@ -2949,7 +2980,8 @@ function pdLaySalva(){
  const ant=LAYS[P.chave]||{ok:0,n:0};
  LAYS[P.chave]={cnpj:P.cnpj||'',nome:nome,cols:t.C.map(c=>c.k),xs:t.C.map(c=>[c.x0,c.x1]),hd:t.C.map(c=>c.hd||''),
   fmt:P.fmt,n:(ant.n||0)+1,ok:(ant.ok||0)+(P.bateTot&&P.linhasOk===P.itens.length?1:0),ts:Date.now()};
- laysSalva();layEnvia(LAYS[P.chave],P.chave).catch(()=>{});
+ laysSalva();try{layDraw()}catch(e){}
+ layEnvia(LAYS[P.chave],P.chave).catch(()=>{});
  // o dicionário aprende os produtos já associados
  let g=0;PD.itens.forEach(i=>{if(i.cod&&i.conf){dicGrava(P.cnpj,i);g++}});
  dicSalva();dicEnvia(P.cnpj).catch(()=>{});
@@ -2975,6 +3007,7 @@ function pdModo(m,quieto){
   if(b)b.classList.toggle('on',k===PMODO);if(p)p.hidden=k!==PMODO});
  const tx=$('#pp-txt');if(tx&&PMODO!=='import'){tx.hidden=true}
  if(PMODO!=='import')PADD=false;
+ if(PMODO==='import')try{layDraw()}catch(e){}
  if(PMODO==='import'&&PADD){const pm=$('#pp-manual');if(pm)pm.hidden=false}
  const ba=$('#padd');if(ba)ba.textContent=PADD?'Esconder o leitor':'Acrescentar item';
  pddraw();pmsg('')}
@@ -3795,6 +3828,11 @@ $('#pm-manual').onclick=()=>pdModo('manual');$('#pm-import').onclick=()=>pdModo(
 $('#pmais2').onclick=()=>{const d=$('#pp-txt');if(!d)return;d.hidden=!d.hidden;
  $('#pmais2').textContent=d.hidden?'O PDF não funcionou':'Esconder';
  if(!d.hidden)try{d.scrollIntoView({block:'center'})}catch(e){}};
+$('#playl').onclick=e=>{const b=e.target.closest?e.target.closest('[data-layx]'):null;if(!b)return;
+ const k=b.dataset.layx,l=LAYS[k];if(!l)return;
+ if(!confirm('Esquecer a leitura aprendida de “'+(l.nome||k)+'”?\n\nO app volta a conferir item a item no próximo pedido desse fornecedor. Os pedidos já salvos não mudam.'))return;
+ delete LAYS[k];laysSalva();layDraw();
+ pmsg('Layout de “'+esc(l.nome||k)+'” esquecido. O app reaprende no próximo PDF.')};
 $('#padd').onclick=()=>{PADD=!PADD;pdModo('import',true);
  // mostra o bloco inteiro (leitor + busca) sem abrir o teclado: o teclado empurrava o leitor para fora da tela
  if(PADD)setTimeout(()=>{const pm=$('#pp-manual');if(pm){try{pm.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){try{pm.scrollIntoView()}catch(e2){}}}},60)};
