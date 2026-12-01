@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.12.01q (confira em Mais → Ajustes) · cache `kostta-v45`
+- **Versão:** 2026.12.01s (confira em Mais → Ajustes) · cache `kostta-v47`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -37,6 +37,28 @@ O app lê a tabela do PDF e monta o pedido. Como ele acerta:
 - **Dois formatos de número** convivem (`1.234,56` e `1,234.56`); o app descobre qual é pela própria conta.
 - **PDF girado 90°** é detectado e desvirado.
 - **Várias páginas:** o cabeçalho só existe na primeira; as demais herdam as colunas dela.
+
+### Fornecedor novo? É só ler
+
+**O app não precisa conhecer o fornecedor para ler o PDF.** A leitura é geométrica: ele acha a tabela pela posição do texto na página e confirma as colunas pela aritmética (quantidade × preço = total em pelo menos 80% das linhas). Fornecedor inédito é lido na primeira vez, igual aos outros.
+
+Nem todo pedido vem em tabela. Quando não vem, o app tenta uma segunda leitura, por blocos, que cobre três formatos comuns:
+
+| Formato | Como é | Exemplo |
+|---|---|---|
+| **Ficha rotulada** | cada produto é um bloco de `rótulo: valor` | `SKU: 12246308 · EAN: … · Valor unitário: R$ 4,13 · Total: R$ 16,52` |
+| **Expressão** | o produto numa linha, a conta na seguinte | `1,98 * 10,73 = R$ 21,24` |
+| **Código e quantidade** | só código, produto e quantidade, sem preço | `26119 IOG NATURAL INTEGRAL CP 165G` / `1,98` |
+
+Em todos eles a aritmética continua decidindo: o app testa qual campo é a quantidade e qual é o preço pela conta que fecha. Quando o pedido não traz preço nenhum, ele diz isso na tela e entra só com as quantidades — o custo entra na conferência da nota.
+
+Tabela com **sub-linha de detalhe** (`Emb.:`, `NCM:`, `Cod. Barras:`) também é tratada: essas linhas saem da grade de colunas, e o **código de barras delas é aproveitado** para reconhecer o produto na Grade.
+
+O que o histórico muda é só a **conferência**: sem layout guardado o app pede para você conferir item a item antes de salvar; com dois pedidos lidos corretamente, ele dispensa.
+
+Abaixo do botão de ler o PDF fica a lista **fornecedores com a leitura aprendida**, mostrando quantos pedidos cada um já teve, quantos fecharam a conta e quais já entram **direto**. O ✕ esquece um layout, caso ele tenha aprendido errado — o app reaprende no PDF seguinte.
+
+Quando um PDF realmente não abre (é foto de papel digitalizado, ou a tabela não tem estrutura), use **O PDF não funcionou → Copiar para suporte**: aí sim o arquivo precisa ser visto por quem mantém o app.
 
 ### Layout por fornecedor
 

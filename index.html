@@ -696,7 +696,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.01r';
+const VER='2026.12.01s';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1155,6 +1155,52 @@ function pgArit(C,L){
    const pt=sc*100+pref;
    if(!melhor||pt>melhor.pt)melhor={pt:pt,s:sc,fmt:fmt,q:q.i,pc:p.i,tot:t.i,n:n,ok:ok}})))});
  return melhor&&melhor.s>=0.8?melhor:null}
+/* sub-linhas rotuladas (Emb.: / NCM: / Cod. Barras:) poluem as colunas de número.
+   Tira do grid e aproveita o que elas trazem de bom: o código de barras e a embalagem. */
+const ROTMETA=/^(NCM|CEST|C[ÓO]D\.? ?BARRAS|C[ÓO]DIGO ?DE ?BARRAS|BARRAS|EAN|GTIN|EMB|EMBALAGEM|PESO|VALIDADE|REF|REFER[ÊE]NCIA|LOTE|MARCA|FABRICANTE|ORIGEM|UNID)\.?$/i;
+// rótulo forte: nunca aparece numa linha de produto, só na sub-linha de detalhe
+const ROTFORTE=/(^|\s)(NCM|CEST|GTIN|C[ÓO]D\.? ?BARRAS|C[ÓO]DIGO ?DE ?BARRAS|EMB)\.?\s*:/i;
+function pgMeta(V,ini,fim,cabTxt){
+ const meta=[],fora=new Set();
+ const noCab=r=>!cabTxt||!new RegExp('(^|\\s)'+r+'(\\s|$)','i').test(cabTxt);
+ for(let i=ini;i<fim;i++){
+  const its=V[i].its;if(its.length<2)continue;
+  const linha=its.map(x=>x.t).join(' ');
+  // caminho curto: a linha traz um rótulo forte que não é coluna da tabela
+  const forte=ROTFORTE.test(linha)&&['NCM','CEST','GTIN','BARRAS','EMB'].some(r=>new RegExp(r,'i').test(linha)&&noCab(r));
+  // junta "rótulo:" + valor, no mesmo fragmento ou no seguinte
+  const pares=[];let usados=0;
+  for(let k=0;k<its.length;k++){
+   const t=its[k].t,m=t.match(/^([^:]{2,22}):\s*(.*)$/);
+   if(!m)continue;
+   const rot=m[1].trim();
+   if(!ROTMETA.test(rot))continue;
+   let val=m[2].trim(),n=1;
+   while(!val&&k+n<its.length&&!/:/.test(its[k+n].t)){val=its[k+n].t.trim();n++}
+   pares.push({rot:rot,val:val});
+   for(let z=0;z<n;z++)usados++;
+  }
+  if(!pares.length)continue;
+  // é sub-linha se trouxer rótulo forte fora do cabeçalho, ou se quase tudo nela for rótulo:valor
+  if(!forte&&usados<its.length*0.75)continue;
+  const o={y:V[i].y};
+  pares.forEach(pr=>{
+   const r=H(pr.rot);
+   if(/BARRAS|^EAN|GTIN/.test(r)){const d=String(pr.val).replace(/\D/g,'');if(d.length>=12&&d.length<=14)o.ean=d}
+   else if(/^EMB/.test(r)&&pr.val)o.emb=pr.val});
+  if(o.ean||o.emb)meta.push(o);
+  its.forEach(s2=>fora.add(s2));
+ }
+ return {meta:meta,fora:fora}}
+// cada sub-linha pertence à linha de produto imediatamente acima dela
+function pgMetaLiga(L,meta){
+ if(!meta||!meta.length||!L.length)return;
+ meta.forEach(m=>{
+  let bi=-1,bd=1e9;
+  L.forEach((l,i)=>{const d=l.y-m.y;if(d>=-2&&d<bd){bd=d;bi=i}});
+  if(bi<0)return;
+  if(m.ean&&!L[bi].ean)L[bi].ean=m.ean;
+  if(m.emb&&!L[bi].emb)L[bi].emb=m.emb})}
 function pgLinhas(C,corpo){
  const porCol=C.map(c=>corpo.filter(s=>s.x+1>=c.x0&&s.x<=c.x1+1).length);
  const cont={};porCol.forEach(n=>{if(n>=2)cont[n]=(cont[n]||0)+1});
@@ -1190,7 +1236,9 @@ function pgTabelaCols(F,C0,fmt){
 function pgTabela(F,forc){
  const V=pgVisuais(F),cab=pgCab(V);
  if(!cab)return {erro:'não achei o cabeçalho da tabela'};
- const fim=pgFim(V,cab.i),corpo=V.slice(cab.i+1,fim).reduce((a,l)=>a.concat(l.its),[]);
+ const fim=pgFim(V,cab.i);
+ const MT=pgMeta(V,cab.i+1,fim,cab.linha.its.map(x=>x.t).join(' '));
+ const corpo=V.slice(cab.i+1,fim).reduce((a,l)=>a.concat(l.its),[]).filter(s2=>!MT.fora.has(s2));
  if(corpo.length<4)return {erro:'tabela sem linhas'};
  let C=pgVaos(corpo);
  if(C.length<3)return {erro:'não consegui separar as colunas'};
@@ -1209,6 +1257,7 @@ function pgTabela(F,forc){
  const rl=pgLinhas(C,corpo);
  if(!rl)return {erro:'não achei a coluna de referência'};
  const L=rl.L;
+ pgMetaLiga(L,MT.meta);
  const ar=pgArit(C,L);
  if(ar){C.forEach(c=>{if(c.k==='q'||c.k==='pc'||c.k==='tot')c.k=''});
   C[ar.q].k='q';C[ar.pc].k='pc';C[ar.tot].k='tot'}
@@ -1242,6 +1291,121 @@ function pgTabela(F,forc){
   if(seq&&v[0]<=3)c.k='seq'});
  if(forc&&forc.length===C.length)C.forEach((c,i)=>{c.k=forc[i]});
  return {C:C,L:L,cab:cab,ar:ar,fmt:(forc&&forc.fmt)||(ar&&ar.fmt)||'br'}}
+/* ===== segunda estratégia: quando o PDF não é tabela =====
+   Três formatos que aparecem no dia a dia e não têm grade de colunas:
+   a) ficha rotulada  — SKU: … EAN: … Valor unitário: … Total: …
+   b) expressão       — 1.98 * 10.73 = R$21.24, com o produto na linha de cima
+   c) código e quantidade — descrição numa linha, a quantidade sozinha na seguinte  */
+function pgDoisFmt(f){return f?[f]:['br','us']}
+function pgTxt(l){return l.its.map(s=>s.t).join(' ').replace(/\s+/g,' ').trim()}
+const RXEXPR=/^([\d][\d.,]*)\s*[*xX×]\s*([\d][\d.,]*)\s*=\s*R?\$?\s*([\d][\d.,]*)$/;
+function pgExpr(V,fmt0){
+ const linhas=[];
+ V.forEach((l,i)=>{const m=pgTxt(l).match(RXEXPR);if(m)linhas.push({i:i,m:m})});
+ if(linhas.length<2)return null;
+ let melhor=null;
+ pgDoisFmt(fmt0).forEach(fmt=>{
+  let ok=0;
+  linhas.forEach(x=>{const a=nume(x.m[1],fmt),b=nume(x.m[2],fmt),c=nume(x.m[3],fmt);
+   if(a>0&&b>0&&c>0&&Math.abs(a*b-c)<=Math.max(0.02,c*0.01))ok++});
+  if(!melhor||ok>melhor.ok)melhor={fmt:fmt,ok:ok}});
+ if(!melhor||melhor.ok<Math.ceil(linhas.length*0.7))return null;
+ const fmt=melhor.fmt,out=[];
+ linhas.forEach(x=>{
+  let desc='',codf='';
+  for(let k=x.i-1;k>=0&&k>x.i-4;k--){
+   const t=pgTxt(V[k]);
+   if(!t||RXEXPR.test(t)||/^-{6,}$/.test(t))continue;
+   if(!/[A-Za-zÀ-ÿ]{3}/.test(t))continue;
+   desc=t;break}
+  if(!desc)return;
+  const mc=desc.match(/^([A-Z]{0,4}\d{3,10})\s+(?=[A-Za-zÀ-ÿ])/);
+  if(mc){codf=mc[1];desc=desc.slice(mc[0].length).trim()}
+  const q=nume(x.m[1],fmt),pc=nume(x.m[2],fmt),tot=nume(x.m[3],fmt);
+  if(!(q>0))return;
+  out.push({desc:desc,ean:'',codf:codf,q:q,pc:pc>0?pc:0,tot:tot||0,un:'',
+   bate:!tot||Math.abs(q*(pc||0)-tot)<=Math.max(0.02,Math.abs(tot)*0.006)})});
+ return out.length>=2?{itens:out,fmt:fmt,modo:'expressão'}:null}
+const FIROT=[
+ [/^(SKU|C[ÓO]D(IGO)?|REF(ER[ÊE]NCIA)?|ITEM)$/i,'cod'],
+ [/^(EAN|GTIN|C[ÓO]D\.? ?BARRAS|C[ÓO]DIGO ?DE ?BARRAS|BARRAS)$/i,'ean'],
+ [/^(VALOR ?UNIT[ÁA]RIO|PRE[ÇC]O ?UNIT[ÁA]RIO|VL\.? ?UNIT|UNIT[ÁA]RIO|PRE[ÇC]O)$/i,'pc'],
+ [/^(QTD\.? ?UNIDADE|QUANTIDADE|QTDE?|QT)$/i,'q'],
+ [/^(QTD\.? ?INTEIRA|QTD\.? ?CAIXAS?)$/i,'q2'],
+ [/^(VALOR ?TOTAL|TOTAL)$/i,'tot'],
+ [/^(CAIXA|EMB(ALAGEM)?|UNID(ADE)?)$/i,'un']];
+function pgFicha(V,fmt0){
+ // junta todos os "rótulo: valor" da página
+ const pares=[];
+ V.forEach((l,i)=>{
+  const t=pgTxt(l);
+  const rx=/([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ.\s]{1,24}?):\s*([^:]*?)(?=\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ.\s]{1,24}?:|$)/g;
+  let m;while((m=rx.exec(t))){
+   const rot=m[1].replace(/\./g,'').trim(),val=m[2].trim();
+   // o rótulo pode vir grudado no fim do valor anterior ("caixas Total"): vale a última parte
+   const ws=rot.split(/\s+/);let p=null;
+   for(let n=Math.min(3,ws.length);n>=1&&!p;n--){const r2=ws.slice(-n).join(' ');p=FIROT.find(x=>x[0].test(r2))}
+   if(p&&val)pares.push({i:i,k:p[1],v:val})}});
+ if(pares.length<6)return null;
+ // um item novo começa quando um rótulo já visto no bloco reaparece
+ const blocos=[];let at=null;
+ pares.forEach(pr=>{
+  if(!at||at.campos[pr.k]!=null){if(at)blocos.push(at);at={i0:pr.i,i1:pr.i,campos:{}}}
+  at.campos[pr.k]=pr.v;at.i1=pr.i});
+ if(at)blocos.push(at);
+ const bons=blocos.filter(b=>b.campos.pc!=null&&b.campos.tot!=null);
+ if(bons.length<2)return null;
+ let melhor=null;
+ pgDoisFmt(fmt0).forEach(fmt=>{let ok=0;
+  bons.forEach(b=>{const pc=nume(b.campos.pc,fmt),tot=nume(b.campos.tot,fmt);
+   [b.campos.q,b.campos.q2].forEach(qv=>{if(qv==null)return;const q=nume(qv,fmt);
+    if(q>0&&pc>0&&tot>0&&Math.abs(q*pc-tot)<=Math.max(0.02,tot*0.01))ok++})});
+  if(!melhor||ok>melhor.ok)melhor={fmt:fmt,ok:ok}});
+ if(!melhor||melhor.ok<Math.ceil(bons.length*0.6))return null;
+ const fmt=melhor.fmt,out=[];
+ bons.forEach(b=>{
+  const pc=nume(b.campos.pc,fmt)||0,tot=nume(b.campos.tot,fmt)||0;
+  // a aritmética escolhe qual campo é a quantidade de verdade
+  let q=0;
+  [b.campos.q,b.campos.q2].forEach(qv=>{if(qv==null||q>0)return;const v=nume(qv,fmt);
+   if(v>0&&pc>0&&tot>0&&Math.abs(v*pc-tot)<=Math.max(0.02,tot*0.01))q=v});
+  if(!q&&pc>0&&tot>0)q=Math.round(tot/pc*1000)/1000;
+  if(!q)q=nume(b.campos.q,fmt)||0;
+  if(!(q>0))return;
+  // a descrição é a última linha acima do bloco que não tem rótulo
+  let desc='';
+  for(let k=b.i0-1;k>=0&&k>b.i0-4;k--){const t=pgTxt(V[k]);
+   if(!t||/:/.test(t)||!/[A-Za-zÀ-ÿ]{3}/.test(t))continue;desc=t;break}
+  if(!desc)return;
+  const ean=String(b.campos.ean||'').replace(/\D/g,'');
+  out.push({desc:desc,ean:(ean.length>=12&&ean.length<=14)?ean:'',codf:String(b.campos.cod||'').trim(),
+   q:q,pc:pc,tot:tot,un:String(b.campos.un||'').trim().toUpperCase().slice(0,12),
+   bate:!tot||Math.abs(q*pc-tot)<=Math.max(0.02,Math.abs(tot)*0.006)})});
+ return out.length>=2?{itens:out,fmt:fmt,modo:'ficha'}:null}
+function pgDupla(V,fmt0){
+ // só tenta quando o papel tem um cabeçalho de código e descrição
+ let ini=-1;
+ V.forEach((l,i)=>{if(ini<0&&/^C[ÓO]DIGO\s+DESCRI/i.test(pgTxt(l)))ini=i});
+ if(ini<0)return null;
+ const out=[];let fmt=fmt0||'br';
+ for(let i=ini+1;i<V.length-1;i++){
+  const t=pgTxt(V[i]);
+  if(/^-{6,}$/.test(t))continue;
+  if(/^TOTAL/i.test(t))break;
+  const mc=t.match(/^(\d{3,10})\s+(.+)$/);
+  if(!mc||!/[A-Za-zÀ-ÿ]{3}/.test(mc[2]))continue;
+  const prox=pgTxt(V[i+1]);
+  const mq=prox.match(/^([\d][\d.,]*)$/);
+  if(!mq)continue;
+  if(/,/.test(mq[1]))fmt='br';else if(/\.\d{1,3}$/.test(mq[1]))fmt='us';
+  const q=nume(mq[1],fmt);
+  if(!(q>0))continue;
+  out.push({desc:mc[2].trim(),ean:'',codf:mc[1],q:q,pc:0,tot:0,un:'',bate:true,sempreco:1});
+  i++}
+ return out.length>=2?{itens:out,fmt:fmt,modo:'código e quantidade'}:null}
+function pgBlocos(F,fmt0){
+ const V=pgVisuais(F);
+ return pgExpr(V,fmt0)||pgFicha(V,fmt0)||pgDupla(V,fmt0)}
 function pgItens(r){
  if(!r||r.erro)return [];
  const ix={};r.C.forEach((c,i)=>{if(c.k&&ix[c.k]==null)ix[c.k]=i});
@@ -1251,19 +1415,21 @@ function pgItens(r){
  r.L.forEach(l=>{
   let desc=ordem.map(i=>l.txt[i]).filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
   let ean=ix.ean!=null?String(l.txt[ix.ean]||'').replace(/\D/g,''):'';
+  if(!ean&&l.ean)ean=l.ean;
   if(!ean){const m=desc.match(/(?:^|\s)(\d{12,14})(?:\s|$)/);
    if(m){ean=m[1];desc=desc.replace(m[0],' ').replace(/\s+/g,' ').trim()}}
   if(ean.length>14)ean=ean.slice(0,13);
   if(ean&&ean.length<12)ean='';
   let codf=ix.cod!=null?String(l.txt[ix.cod]||'').trim():'';
-  if(!codf){const m=desc.match(/^([A-Z]{1,4}\d{3,10})\s+(?=[A-Za-z])/);
+  if(!codf||/^\d{1,3}$/.test(codf)){
+   const m=desc.match(/^([A-Z]{1,4}\d{3,10}|\d{1,3}(?:\.\d{3})+|\d{3,10})\s+(?=[A-Za-zÀ-ÿ])/);
    if(m){codf=m[1];desc=desc.slice(m[0].length).trim()}}
   const q=ix.q!=null?nume(l.txt[ix.q],r.fmt):null,
         pc=ix.pc!=null?nume(l.txt[ix.pc],r.fmt):null,
         tot=ix.tot!=null?nume(l.txt[ix.tot],r.fmt):null;
   if(!desc||!/[A-Za-zÀ-ÿ]{3}/.test(desc)||!(q>0))return;
   out.push({desc:desc,ean:ean,codf:codf,q:q,pc:pc>0?pc:0,tot:tot||0,
-   un:ix.un!=null?String(l.txt[ix.un]||'').trim().toUpperCase():'',
+   un:(ix.un!=null?String(l.txt[ix.un]||'').trim():(l.emb||'')).toUpperCase(),
    bate:!tot||Math.abs(q*(pc||0)-tot)<=Math.max(0.02,Math.abs(tot)*0.006)})});
  return out}
 /* ---- quem é o fornecedor, e quem é o cliente (nós) ---- */
@@ -1303,7 +1469,9 @@ function achaForn(F,cnpj){
   if(/DADOS DO (CLIENTE|DESTINAT)/.test(U))zonaCli=true;
   else if(/(DADOS DO (FORNEC|EMIT)|ITENS|PRODUTOS)/.test(U))zonaCli=false;
   const ehCli=zonaCli||CLIROT.test(U);
-  l.its.forEach(s=>{
+  // a razão social costuma vir quebrada em vários fragmentos: a linha inteira também concorre
+  const ims=l.its.length>1?l.its.concat([{t:linha,inteira:1}]):l.its;
+  ims.forEach(s=>{
    let t=String(s.t||'').trim();
    if(CLIROT.test(H(t)))return;
    t=t.replace(/CNPJ.*/i,'').replace(/C\.N\.P\.J.*/i,'').replace(/^COD\.?\s*\d+\s*[-–]\s*/i,'')
@@ -1312,9 +1480,11 @@ function achaForn(F,cnpj){
    if(t.length<8||t.length>60)return;
    if(!/[A-Za-zÀ-ÿ]{4}/.test(t))return;
    if(/^\d/.test(t))return;
-   const emp=/(LTDA|S\.?A\.?$|EIRELI|\bME\b|COMERCIO|DISTRIBUI|ATACAD|IND[UÚ]STRIA|ALIMENT|COOPERATIVA|\bCIA\b)/i.test(t)?6:0;
+   const emp=/(LTDA|\bS\.?\s?A\.?$|EIRELI|\bME\b|COMERCIO|DISTRIBUI|ATACAD|IND[UÚ]STRIA|ALIMENT|COOPERATIVA|\bCIA\b)/i.test(t)?6:0;
+   // a linha inteira só concorre quando parece razão social, senão endereço longo ganharia
+   if(s.inteira&&!emp)return;
    const alto=Math.max(0,4-li);                 // quanto mais no alto da página, melhor
-   cand.push({t:t,p:emp+alto+Math.min(t.length,40)/20-(ehCli?20:0)})});
+   cand.push({t:t,p:emp+alto+Math.min(t.length,40)/20-(ehCli?20:0)+(s.inteira?2:0)})});
  });
  cand.sort((a,b)=>b.p-a.p);
  const bom=cand.filter(c=>c.p>0);
@@ -2889,7 +3059,8 @@ function pgTotal(pgs,fmt){
    const t=V[k].its.map(s=>s.t).join(' ');
    if(!/TOTAL/i.test(H(t)))continue;
    if(/TOTAL ?(ST|IPI|ICMS|IMPOST)/i.test(H(t)))continue;
-   const ns=(t.match(/[\d][\d.,]*/g)||[]).map(x=>nume(x,fmt)).filter(v=>v!=null&&v>0);
+   const lim=t.replace(/([\d][\d.,]*)\s*(ITENS?|PRODUTOS?|VOLUMES?|PE[ÇC]AS?|UN|CX|LINHAS?)\b/gi,' ');
+   const ns=(lim.match(/[\d][\d.,]*/g)||[]).map(x=>nume(x,fmt)).filter(v=>v!=null&&v>0);
    if(ns.length)return Math.max.apply(null,ns)}}
  return 0}
 async function pdPDF(f){
@@ -2910,7 +3081,7 @@ async function pdPDF(f){
   let forn0=achaForn(pgs[0],cnpj);
   let chave=layK(cnpj,forn0),lay=LAYS[chave];
   const forn=(lay&&lay.nome)||forn0;
-  let itens=[],tabs=[],conf=0,err='',C0=null,fmt0=null;
+  let itens=[],tabs=[],conf=0,err='',C0=null,fmt0=null,modo='';
   pgs.forEach(F=>{if(!F.length)return;
    let r=pgTabela(F,lay&&lay.cols&&lay.cols.length?lay.cols:null);
    if(r.erro&&C0)r=pgTabelaCols(F,C0,fmt0);
@@ -2918,9 +3089,17 @@ async function pdPDF(f){
    if(!C0){C0=r.C;fmt0=r.fmt}
    tabs.push(r);if(r.ar)conf++;
    itens=itens.concat(pgItens(r))});
+  // nem todo pedido vem em tabela: fichas rotuladas, expressões e pares código/quantidade
+  if(!itens.length){
+   // um item pode começar numa página e terminar na outra: empilha tudo em ordem de leitura
+   let tudo=[];
+   pgs.forEach((F,k)=>F.forEach(s2=>tudo.push({x:s2.x,y:s2.y-k*100000,w:s2.w,t:s2.t})));
+   const b=tudo.length?pgBlocos(tudo,null):null;
+   if(b&&b.itens.length){itens=b.itens;modo=b.modo;fmt0=b.fmt;tabs=[]}}
   if(!itens.length)throw new Error(err||'não reconheci a tabela de produtos neste PDF');
-  const fmt=(tabs[0]&&tabs[0].fmt)||'br',totPDF=pgTotal(pgs,fmt);
-  PLAST={cnpj:cnpj,chave:chave,forn:forn,palpite:!(lay&&lay.nome),tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:f.name||'pedido.pdf',novo:!lay};
+  const fmt=(tabs[0]&&tabs[0].fmt)||fmt0||'br',totPDF=pgTotal(pgs,fmt);
+  PLAST={cnpj:cnpj,chave:chave,forn:forn,palpite:!(lay&&lay.nome),tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:f.name||'pedido.pdf',novo:!lay,modo:modo,
+   sempreco:itens.length>0&&itens.every(i=>!(i.pc>0))};
   pdAplica()}
  catch(e){pmsg('Não consegui ler o PDF: '+esc(e.message)+'. Você ainda pode copiar o texto e colar no campo acima.',1)}}
 function pdAplica(){
@@ -2940,7 +3119,7 @@ function pdAplica(){
  P.soma=soma;P.bateTot=bateTot;P.linhasOk=linhasOk;P.ligados=ligados;
  // quando tudo confere e o fornecedor ja tem historico, dispensa a conferencia item a item
  const lay=LAYS[P.chave];
- const seguro=bateTot&&linhasOk===L.length&&lay&&lay.ok>=2&&ligados===L.length;
+ const seguro=(PLAST&&PLAST.sempreco)?false:(bateTot&&linhasOk===L.length&&lay&&lay.ok>=2&&ligados===L.length);
  PD.ok=!!seguro;
  pdsalva();pddraw();
  $('#ptxt').value='';
@@ -2959,15 +3138,21 @@ function pdResumo(){
  let h='<div class="pdok'+(P.bateTot?' bom':'')+'">';
  h+='<b>'+esc(P.forn||'fornecedor não identificado')+'</b> · '+L.length+(L.length===1?' item':' itens')
   +(lay&&lay.nome?'':' <span class="hint" style="color:inherit">(confira o nome no campo Fornecedor antes de salvar)</span>')+'<br>';
- h+=P.tot?(P.bateTot?'✔ Confere com o total do PDF ('+R(P.tot)+')':'⚠ Soma '+R(P.soma)+' · o PDF diz '+R(P.tot))
-        :'Soma '+R(P.soma)+' · o PDF não traz um total para conferir';
- h+='<br>'+(P.linhasOk===L.length?'✔ Quantidade × preço fecha em todas as linhas'
-        :'⚠ '+(L.length-P.linhasOk)+' linha(s) com a conta fora');
+ if(P.sempreco){
+  h+='Este pedido <b>não traz preço</b>: só código, produto e quantidade.<br>'
+   +'As quantidades entraram. O custo entra na conferência da nota.';
+ }else{
+  h+=P.tot?(P.bateTot?'✔ Confere com o total do PDF ('+R(P.tot)+')':'⚠ Soma '+R(P.soma)+' · o PDF diz '+R(P.tot))
+         :'Soma '+R(P.soma)+' · o PDF não traz um total para conferir';
+  h+='<br>'+(P.linhasOk===L.length?'✔ Quantidade × preço fecha em todas as linhas'
+         :'⚠ '+(L.length-P.linhasOk)+' linha(s) com a conta fora')}
  h+='<br>'+(P.ligados===L.length?'✔ Todos os produtos reconhecidos'
         :(P.ligados+' de '+L.length+' produtos reconhecidos — confira os marcados'));
- if(lay)h+='<br><span class="hint" style="color:inherit">Layout deste fornecedor já conhecido ('+(lay.ok||0)+' acerto(s)).</span>';
+ if(P.modo)h+='<br><span class="hint" style="color:inherit">Este PDF não vem em tabela: lido por <b>'+esc(P.modo)+'</b>.</span>';
+ else if(lay)h+='<br><span class="hint" style="color:inherit">Layout deste fornecedor já conhecido ('+(lay.ok||0)+' acerto(s)).</span>';
  else h+='<br><span class="hint" style="color:inherit">Primeira vez com este fornecedor: confira e salve o layout.</span>';
- h+='</div><div class="btns"><button class="btn" data-pcol="1">Conferir as colunas</button>'
+ h+='</div>';
+ if(!P.modo)h+='<div class="btns"><button class="btn" data-pcol="1">Conferir as colunas</button>'
   +'<button class="btn'+(P.bateTot?' pri':'')+'" data-play="1">Salvar o layout deste fornecedor</button></div>';
  const m=$('#pmsg');if(m){m.className='';m.innerHTML=h}}
 function pdLaySalva(){
