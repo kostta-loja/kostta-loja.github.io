@@ -76,6 +76,13 @@ a.btn{color:var(--tx)}
 .seg.pag .chip.on{background:var(--pri);color:var(--prit);font-weight:750;box-shadow:0 2px 6px rgba(249,119,7,.28)}
 small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
 /* prevenção de perdas */
+.pfl{display:flex;flex-direction:column;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin:8px 0 2px}
+.pfl>div{display:flex;align-items:center;gap:8px;background:var(--card);padding:8px 10px}
+.pfl .nm{flex:1;min-width:0;font-size:13px;font-weight:650;line-height:1.25}
+.pfl .nm small{display:block;font-size:11.5px;font-weight:600;color:var(--mut)}
+.pfl input{width:88px;height:38px;padding:0 8px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px;font-weight:700;text-align:right;flex:0 0 auto}
+.pfl input.on{border-color:var(--pri);color:var(--pri)}
+.pfl .ult{flex:0 0 auto;height:38px;padding:0 9px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--mut);font:inherit;font-size:11.5px;font-weight:700;line-height:1.1;white-space:nowrap}
 .lay{margin-top:8px}
 .lay>summary{list-style:none;cursor:pointer;font-size:12.5px;color:var(--mut);padding:7px 2px}
 .lay>summary::-webkit-details-marker{display:none}
@@ -544,6 +551,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <div id="pedit"></div>
   <div id="pavis"></div>
   <div id="ptot"></div>
+  <div id="pfill"></div>
   <div class="btns" id="pbtn" hidden><button class="btn pri" id="psalva">Salvar pedido</button><button class="btn" id="pesp">Espelho</button><button class="btn" id="pcsv">Exportar CSV</button><button class="btn" id="pzera">Limpar itens</button></div>
   <div id="plista"></div>
   <div id="phist"></div>
@@ -696,7 +704,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.01s';
+const VER='2026.12.01t';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2833,7 +2841,10 @@ function entFiltra(f){
   if(f.q&&H((x.descricao||'')+' '+(x.cod_interno||'')).indexOf(H(f.q))<0)return false;
   return true})}
 function histItem(cod,ean,loja){
- let L=entFiltra({cod:cod||'',loja:loja||''});
+ // sem código nem EAN não há como saber de qual produto é o histórico:
+ // entFiltra ignoraria os dois filtros e devolveria a loja inteira
+ if(!cod&&!ean)return null;
+ let L=cod?entFiltra({cod:cod,loja:loja||''}):[];
  if(!L.length&&ean)L=entFiltra({ean:ean,loja:loja||''});
  if(!L.length)return null;
  const G={};L.forEach(x=>{const k=String(x.nf||'')+'|'+(x.loja||'');const g=G[k]||(G[k]={ms:dtMs(x),un:0,v:0,loja:x.loja||'',forn:x.fornecedor||'',desc:x.descricao||''});
@@ -3469,6 +3480,32 @@ function pdLinha(it,i){
       +(pdEmb(it)>1&&it.pc?'<span class="sep"> · un </span><span class="un">'+R(pdUnit(it))+'</span>':''))+'</span>'
   +'<b class="st2">'+(it.bon?'<span style="font-size:11px;color:var(--pri)">bonif.</span>':R((it.q||0)*(it.pc||0)))+'</b>'
   +'<button class="vx" data-pr="'+i+'">✕</button></div>'}
+/* preencher os custos de uma vez: pedido que veio sem preço, ou linhas que ficaram em branco */
+let PFILL=false;
+function pdSemCusto(){return PD.itens.map((it,i)=>({it:it,i:i})).filter(o=>!o.it.bon&&o.it.q>0&&!(o.it.pc>0))}
+function ptotDrawSo(){
+ const T=pdTotais(),el=$('#ptot');if(!el)return;
+ const b=el.querySelector('.tot .big b');if(b)b.textContent=R(T.v)}
+function pfillDraw(){
+ const el=$('#pfill');if(!el)return;
+ const F=pdSemCusto();
+ if(!F.length){PFILL=false;el.innerHTML='';return}
+ if(!PFILL){
+  el.innerHTML='<div class="btns"><button class="btn pri" id="pfb">Preencher os custos ('+F.length+')</button></div>';return}
+ el.innerHTML='<small class="rot">Custo por unidade de compra</small><div class="pfl">'
+  +F.map(o=>{
+   const hi=histItem(o.it.cod,o.it.ean,LOJA),u=hi&&hi.ult.cu>0?hi.ult.cu:0;
+   return '<div><span class="nm">'+esc(String(o.it.desc).slice(0,42))
+    +'<small>'+nfmt(o.it.q)+' un'+(o.it.codf?' · '+esc(o.it.codf):'')+'</small></span>'
+    +(u?'<button class="ult" data-pfu="'+o.i+'#'+u.toFixed(4)+'">último<br>'+R(u)+'</button>':'')
+    +'<input inputmode="decimal" enterkeyhint="next" data-pfc="'+o.i+'" value="" placeholder="0,00"></div>'}).join('')
+  +'</div><p class="hint" id="pfm">Digite e toque em seguir para ir ao próximo. O que ficar em branco continua sem custo.</p>'
+  +'<div class="btns"><button class="btn pri" id="pfok">Concluir</button></div>'}
+function pfillMsg(){
+ const m=$('#pfm');if(!m)return;
+ const F=pdSemCusto(),T=pdTotais();
+ m.className='hint';
+ m.innerHTML=F.length?'Faltam <b>'+F.length+'</b> · total até aqui <b>'+R(T.v)+'</b>':'✓ Todos com custo · total <b>'+R(T.v)+'</b>'}
 function ptotDraw(){
  const T=pdTotais(),av=$('#pavis');
  if(av)av.innerHTML=(PD.itens.length&&PD.origem==='import')
@@ -3478,6 +3515,7 @@ function ptotDraw(){
   +(T.sem?'<p class="hint err">'+T.sem+(T.sem===1?' item sem produto associado.':' itens sem produto associado.')+'</p>':'')
   +(T.sq?'<p class="hint err">'+T.sq+(T.sq===1?' item sem quantidade.':' itens sem quantidade.')+'</p>':'')
   +(T.bn?'<p class="hint"><b style="color:var(--pri)">'+T.bn+(T.bn===1?' item em troca':' itens em troca')+'</b> · '+nfmt(T.bq)+' un combinadas para vir bonificadas na nota. Não entram no total.</p>':''):'';
+ pfillDraw();
  $('#pbtn').hidden=!PD.itens.length}
 function pddraw(){
  const el=$('#plista');if(!el)return;
@@ -4013,6 +4051,23 @@ $('#pm-manual').onclick=()=>pdModo('manual');$('#pm-import').onclick=()=>pdModo(
 $('#pmais2').onclick=()=>{const d=$('#pp-txt');if(!d)return;d.hidden=!d.hidden;
  $('#pmais2').textContent=d.hidden?'O PDF não funcionou':'Esconder';
  if(!d.hidden)try{d.scrollIntoView({block:'center'})}catch(e){}};
+$('#pfill').onclick=e=>{const t=e.target,c=x=>t.closest?t.closest(x):null;
+ if(c('#pfb')){PFILL=true;pfillDraw();
+  setTimeout(()=>{const f=$('#pfill').querySelector('[data-pfc]');if(f){try{f.scrollIntoView({block:'center'})}catch(e2){}f.focus()}},60);return}
+ if(c('#pfok')){PFILL=false;pdsalva();pddraw();pdResumo&&PLAST&&pdResumo();return}
+ const u=c('[data-pfu]');
+ if(u){const [i,v]=u.dataset.pfu.split('#'),inp=$('#pfill').querySelector('[data-pfc="'+i+'"]');
+  PD.itens[+i].pc=Math.round(parseFloat(v)*10000)/10000;
+  if(inp){inp.value=PD.itens[+i].pc.toFixed(2).replace('.',',');inp.classList.add('on')}
+  pdsalva();ptotDrawSo();pfillMsg();return}};
+$('#pfill').oninput=e=>{const i=e.target&&e.target.dataset&&e.target.dataset.pfc;if(i==null)return;
+ const v=num(e.target.value);PD.itens[+i].pc=v>0?v:0;
+ e.target.classList.toggle('on',v>0);pdsalva();ptotDrawSo();pfillMsg()};
+$('#pfill').onkeydown=e=>{if(e.key!=='Enter')return;
+ const i=e.target&&e.target.dataset&&e.target.dataset.pfc;if(i==null)return;
+ e.preventDefault();
+ const cs=[...$('#pfill').querySelectorAll('[data-pfc]')],k=cs.indexOf(e.target);
+ if(k>=0&&k+1<cs.length)cs[k+1].focus();else e.target.blur()};
 $('#playl').onclick=e=>{const b=e.target.closest?e.target.closest('[data-layx]'):null;if(!b)return;
  const k=b.dataset.layx,l=LAYS[k];if(!l)return;
  if(!confirm('Esquecer a leitura aprendida de “'+(l.nome||k)+'”?\n\nO app volta a conferir item a item no próximo pedido desse fornecedor. Os pedidos já salvos não mudam.'))return;

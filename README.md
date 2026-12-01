@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.12.01s (confira em Mais → Ajustes) · cache `kostta-v47`
+- **Versão:** 2026.12.01t (confira em Mais → Ajustes) · cache `kostta-v48`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -50,7 +50,11 @@ Nem todo pedido vem em tabela. Quando não vem, o app tenta uma segunda leitura,
 | **Expressão** | o produto numa linha, a conta na seguinte | `1,98 * 10,73 = R$ 21,24` |
 | **Código e quantidade** | só código, produto e quantidade, sem preço | `26119 IOG NATURAL INTEGRAL CP 165G` / `1,98` |
 
-Em todos eles a aritmética continua decidindo: o app testa qual campo é a quantidade e qual é o preço pela conta que fecha. Quando o pedido não traz preço nenhum, ele diz isso na tela e entra só com as quantidades — o custo entra na conferência da nota.
+Em todos eles a aritmética continua decidindo: o app testa qual campo é a quantidade e qual é o preço pela conta que fecha.
+
+### Preencher os custos
+
+Quando o pedido vem sem preço — ou alguma linha fica em branco — aparece **Preencher os custos (N)** acima dos botões. Ele abre a lista só dos itens que faltam, um campo por linha: digite e toque em **seguir** no teclado para ir ao próximo, sem abrir e fechar cada item. Quem já foi comprado antes nesta loja traz o botão **último R$ X**, que preenche em um toque. O total do pedido vai se atualizando enquanto você digita, e o que ficar em branco continua sem custo — o preço entra na conferência da nota.
 
 Tabela com **sub-linha de detalhe** (`Emb.:`, `NCM:`, `Cod. Barras:`) também é tratada: essas linhas saem da grade de colunas, e o **código de barras delas é aproveitado** para reconhecer o produto na Grade.
 
