@@ -76,6 +76,23 @@ a.btn{color:var(--tx)}
 .seg.pag .chip.on{background:var(--pri);color:var(--prit);font-weight:750;box-shadow:0 2px 6px rgba(249,119,7,.28)}
 small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
 /* prevenção de perdas */
+.ped3.sel{padding-left:36px;position:relative}
+.ped3 .pck{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;accent-color:var(--pri);margin:0}
+.dpd{margin:12px 0 2px;padding:11px 12px 4px;border:2px solid var(--pri);border-radius:14px;background:rgba(249,119,7,.05)}
+.dpd.ok{border-color:var(--bd);background:transparent}
+.dpd .dh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.dpd .dh b{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--pri)}
+.dpd.ok .dh b{color:var(--mut)}
+.dpd .dh span{font-size:11.5px;font-weight:700}
+.dpd .dh .falta{color:#D6452E}
+.dpd .dh .pronto{color:#2E7D32}
+.dpd .kl{margin-top:7px}
+.dpd .kl select,.dpd .kl input{font-weight:650}
+.ensl{display:flex;flex-direction:column;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin:7px 0 2px;max-height:52vh;overflow-y:auto}
+.ensl button{display:block;width:100%;text-align:left;background:var(--card);border:0;padding:8px 10px;color:var(--tx);font:inherit;font-size:12.5px;line-height:1.3;cursor:pointer}
+.ensl button:hover,.ensl button.on{background:rgba(249,119,7,.1);color:var(--pri)}
+.ensl button b{display:inline-block;min-width:22px;color:var(--mut);font-size:11px;font-weight:800}
+.ensl button.cnd{font-weight:700}
 .pfl{display:flex;flex-direction:column;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin:8px 0 2px}
 .pfl>div{display:flex;align-items:center;gap:8px;background:var(--card);padding:8px 10px}
 .pfl .nm{flex:1;min-width:0;font-size:13px;font-weight:650;line-height:1.25}
@@ -521,11 +538,6 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
 <div class="view" id="v-ped">
 <section class="box">
   <b class="t">Pedidos · compra para reposição</b>
-  <label class="kl">Loja<select id="ploja"></select></label>
-  <label class="kl">Fornecedor<input id="pforn" autocomplete="off" placeholder="Nome do fornecedor ou do vendedor"></label>
-  <div id="ptrc"></div>
-  <label class="kl">Prazo de pagamento<select id="pprz"></select></label>
-  <label class="kl" id="lprz2" hidden>Outro prazo<input id="pprz2" autocomplete="off" placeholder="Digite o prazo combinado"></label>
   <div class="seg forte"><button class="chip on" id="pm-import">1 · PDF do fornecedor</button><button class="chip" id="pm-manual">2 · Manual</button></div>
   <div id="pp-import" hidden>
     <p id="pviad" class="hint" style="margin-top:4px"></p>
@@ -545,12 +557,21 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <input id="pfc" type="file" accept="image/*" capture="environment" hidden>
     <label class="kl fixa" id="lbm">Buscar na Grade por nome ou código<input id="pbm" autocomplete="off" placeholder="Ex.: trident melancia ou 7622300847760"></label>
   </div>
+  <div class="dpd" id="pdados">
+    <div class="dh"><b>Dados do pedido</b><span id="pdfalta"></span></div>
+    <label class="kl">Loja<select id="ploja"></select></label>
+    <label class="kl">Fornecedor<input id="pforn" autocomplete="off" placeholder="Nome do fornecedor ou do vendedor"></label>
+    <div id="ptrc"></div>
+    <label class="kl">Prazo de pagamento<select id="pprz"></select></label>
+    <label class="kl" id="lprz2" hidden>Outro prazo<input id="pprz2" autocomplete="off" placeholder="Digite o prazo combinado"></label>
+  </div>
   <p id="pmsg" class="hint"></p>
 </section>
 <section class="box">
   <div id="pedit"></div>
   <div id="pavis"></div>
   <div id="ptot"></div>
+  <div id="pens2" hidden></div>
   <div id="pfill"></div>
   <div class="btns" id="pbtn" hidden><button class="btn pri" id="psalva">Salvar pedido</button><button class="btn" id="pesp">Espelho</button><button class="btn" id="pcsv">Exportar CSV</button><button class="btn" id="pzera">Limpar itens</button></div>
   <div id="plista"></div>
@@ -704,7 +725,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.01u';
+const VER='2026.12.02w';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1127,6 +1148,18 @@ function pgCab(V){let m=null;
   if(!(u.includes('q')||u.includes('pc')||u.includes('tot')))return;
   if(!m||u.length>m.n)m={i:i,n:u.length,linha:l}});
  return m}
+// acha a linha de cabeçalho pelo texto guardado no layout (ou escolhido à mão)
+function pgCabTxt(V,alvo){
+ const A=H(String(alvo||'')).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(x=>x.length>1);
+ if(A.length<2)return null;
+ let m=null;
+ V.forEach((l,i)=>{
+  const T=H(l.its.map(s=>s.t).join(' ')).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+  if(!T.length)return;
+  let h=0;A.forEach(w=>{if(T.indexOf(w)>=0)h++});
+  const p=h/A.length;
+  if(p>=0.6&&(!m||p>m.p))m={i:i,p:p,linha:l}});
+ return m}
 function pgFim(V,ini){for(let i=ini+1;i<V.length;i++){
  const l=V[i],t=H(l.its.map(s=>s.t).join(' '));
  // cabeçalho em várias linhas deixa pedaços como "total o ão líq. unit":
@@ -1247,8 +1280,12 @@ function pgTabelaCols(F,C0,fmt){
  const r=pgLinhas(C,corpo);
  if(!r)return {erro:'página sem itens'};
  return {C:C,L:r.L,cab:null,ar:null,fmt:fmt||'br',herdada:true}}
-function pgTabela(F,forc){
- const V=pgVisuais(F),cab=pgCab(V);
+function pgTabela(F,forc,cabTxt,cabIx){
+ const V=pgVisuais(F);
+ let cab=null;
+ if(cabIx!=null&&V[cabIx])cab={i:cabIx,n:0,linha:V[cabIx]};
+ if(!cab&&cabTxt)cab=pgCabTxt(V,cabTxt);
+ if(!cab)cab=pgCab(V);
  if(!cab)return {erro:'não achei o cabeçalho da tabela'};
  const fim=pgFim(V,cab.i);
  const MT=pgMeta(V,cab.i+1,fim,cab.linha.its.map(x=>x.t).join(' '));
@@ -1566,6 +1603,7 @@ async function layEnvia(l,chave){
  const k=chave||l.cnpj||layK('',l.nome);if(!k)return;
  await sb('/rest/v1/layouts?on_conflict=cnpj',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
   body:[{cnpj:k,nome:l.nome||'',colunas:l.cols||[],cabecalho:l.hd||[],formato:l.fmt||'br',
+   linha_cabecalho:l.cab||null,
    usos:l.n||0,acertos:l.ok||0,atualizado:iso(l.ts||Date.now())}]})}
 async function dicEnvia(cnpj){
  if(!logado())return;
@@ -1585,7 +1623,7 @@ async function laySync(silencioso,aviso){
   let n=0;
   L.forEach(r=>{const a=LAYS[r.cnpj],ts=Date.parse(r.atualizado)||0;
    if(!a||ts>(a.ts||0)){LAYS[r.cnpj]={cnpj:(r.cnpj||'').indexOf('n')===0?'':r.cnpj,nome:r.nome||'',cols:r.colunas||[],hd:r.cabecalho||[],
-    fmt:r.formato||'br',n:r.usos||0,ok:r.acertos||0,ts:ts||Date.now()};n++}});
+    cab:r.linha_cabecalho||'',fmt:r.formato||'br',n:r.usos||0,ok:r.acertos||0,ts:ts||Date.now()};n++}});
   const D=await (await sb('/rest/v1/dicionario?select=*&order=atualizado.desc&limit=4000')).json();
   let d=0;
   D.forEach(r=>{const a=DIC[r.chave],ts=Date.parse(r.atualizado)||0;
@@ -1593,6 +1631,24 @@ async function laySync(silencioso,aviso){
   LAYTS=Date.now();laysSalva();dicSalva();try{layDraw()}catch(e){}
   msg('✓ '+Object.keys(LAYS).length+' layouts e '+dicConta()+' produtos no dicionário'+(n+d?' ('+(n+d)+' novidades)':'')+'.')}
  catch(e){msg('Não consegui sincronizar os layouts ('+esc(e.message)+').',1)}}
+/* ensinar o app a ler um PDF que ele não entendeu: a pessoa aponta o cabeçalho */
+function pensDraw(){
+ const el=$('#pens2');if(!el)return;
+ if(!PFALHA||!PFALHA.pgs){el.innerHTML='';return}
+ const V=pgVisuais(PFALHA.pgs[0]);
+ el.innerHTML='<p class="hint">O app não achou a tabela sozinho. Abaixo estão as linhas da primeira página: '
+  +'<b>toque na linha que é o cabeçalho</b> — aquela com Produto, Descrição, Qtde, Preço…</p>'
+  +'<div class="ensl">'+V.map((l,i)=>{
+   const t=l.its.map(s=>s.t).join(' ').replace(/\s+/g,' ').trim();
+   if(!t)return '';
+   const cnd=[...new Set(l.its.map(s=>papelDe(s.t)).filter(Boolean))].length>=2;
+   return '<button data-pcb="'+i+'"'+(cnd?' class="cnd"':'')+'><b>'+(i+1)+'</b> '+esc(t.slice(0,110))+'</button>'}).join('')
+  +'</div><div class="btns"><button class="btn" id="pcancen">Desistir</button></div>'}
+function pensAbre(){
+ const el=$('#pens2');if(!el)return;
+ el.hidden=false;pensDraw();
+ try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
+function pensFecha(){const el=$('#pens2');if(el){el.hidden=true;el.innerHTML=''}}
 function pdColDraw(){
  const P=PLAST,t=P&&P.tabs[0];if(!t)return '';
  const ops=['desc','desc2','cod','ean','un','q','pc','tot','seq','ipi',''];
@@ -3125,7 +3181,7 @@ function pgTotal(pgs,fmt){
    if(ns.length)return Math.max.apply(null,ns)}}
  return 0}
 async function pdPDF(f){
- pmsg('Lendo o PDF…');
+ pmsg('Lendo o PDF…');PCAB=null;PFALHA=null;
  try{
   if(!idx.size)throw new Error('carregue a Grade do ERP antes de ler o pedido');
   const lib=await pdfLib();
@@ -3138,13 +3194,19 @@ async function pdPDF(f){
    if(F.length&&gir>F.length*0.6)F=F.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
    pgs.push(F)}
   if(!pgs.some(p=>p.length))throw new Error('este PDF não tem texto: parece ser foto ou digitalização. Use "Ler foto".');
+  PFALHA={pgs:pgs,nome:f.name||'pedido.pdf'};
+  pdPaginas(pgs,f.name||'pedido.pdf')}
+ catch(e){pmsg('Não consegui ler o PDF: '+esc(e.message)+'. Você ainda pode copiar o texto e colar no campo acima.',1)}}
+let PFALHA=null,PCAB=null;
+function pdPaginas(pgs,nomeArq){
+ try{
   const cnpj=achaCNPJ(pgs[0]);
   let forn0=achaForn(pgs[0],cnpj);
   let chave=layK(cnpj,forn0),lay=LAYS[chave];
   const forn=(lay&&lay.nome)||forn0;
   let itens=[],tabs=[],conf=0,err='',C0=null,fmt0=null,modo='';
-  pgs.forEach(F=>{if(!F.length)return;
-   let r=pgTabela(F,lay&&lay.cols&&lay.cols.length?lay.cols:null);
+  pgs.forEach((F,k)=>{if(!F.length)return;
+   let r=pgTabela(F,lay&&lay.cols&&lay.cols.length?lay.cols:null,lay&&lay.cab,(PCAB&&PCAB.pg===k)?PCAB.i:null);
    if(r.erro&&C0)r=pgTabelaCols(F,C0,fmt0);
    if(r.erro){err=err||r.erro;return}
    if(!C0){C0=r.C;fmt0=r.fmt}
@@ -3157,9 +3219,14 @@ async function pdPDF(f){
    pgs.forEach((F,k)=>F.forEach(s2=>tudo.push({x:s2.x,y:s2.y-k*100000,w:s2.w,t:s2.t})));
    const b=tudo.length?pgBlocos(tudo,null):null;
    if(b&&b.itens.length){itens=b.itens;modo=b.modo;fmt0=b.fmt;tabs=[]}}
-  if(!itens.length)throw new Error(err||'não reconheci a tabela de produtos neste PDF');
+  if(!itens.length){
+   PFALHA.erro=err||'não reconheci a tabela de produtos neste PDF';
+   pmsg('Não consegui ler o PDF: '+esc(PFALHA.erro)+'.'
+    +'<div class="btns" style="margin-top:8px"><button class="btn pri" id="pens">Ensinar o app a ler este PDF</button></div>',1);
+   return}
   const fmt=(tabs[0]&&tabs[0].fmt)||fmt0||'br',totPDF=pgTotal(pgs,fmt);
-  PLAST={cnpj:cnpj,chave:chave,forn:forn,palpite:!(lay&&lay.nome),tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:f.name||'pedido.pdf',novo:!lay,modo:modo,
+  PLAST={pgs:pgs,cnpj:cnpj,chave:chave,forn:forn,palpite:!(lay&&lay.nome),tabs:tabs,itens:itens,fmt:fmt,tot:totPDF,nome:nomeArq,novo:!lay,modo:modo,
+   cabIx:(PCAB&&PCAB.i!=null)?PCAB.i:null,
    sempreco:itens.length>0&&itens.every(i=>!(i.pc>0))};
   pdAplica()}
  catch(e){pmsg('Não consegui ler o PDF: '+esc(e.message)+'. Você ainda pode copiar o texto e colar no campo acima.',1)}}
@@ -3234,6 +3301,7 @@ function pdLaySalva(){
  if(!P.cnpj)P.chave=layK('',nome);
  const ant=LAYS[P.chave]||{ok:0,n:0};
  LAYS[P.chave]={cnpj:P.cnpj||'',nome:nome,cols:t.C.map(c=>c.k),xs:t.C.map(c=>[c.x0,c.x1]),hd:t.C.map(c=>c.hd||''),
+  cab:(t.cab&&t.cab.linha&&t.cab.linha.its)?t.cab.linha.its.map(s2=>s2.t).join(' ').replace(/\s+/g,' ').trim().slice(0,160):(ant.cab||''),
   fmt:P.fmt,n:(ant.n||0)+1,ok:(ant.ok||0)+(P.bateTot&&P.linhasOk===P.itens.length?1:0),ts:Date.now()};
  laysSalva();try{layDraw()}catch(e){}
  layEnvia(LAYS[P.chave],P.chave).catch(()=>{});
@@ -3252,6 +3320,7 @@ async function pdFoto(f){
   $('#ptxt').value=t;pmsg('Imagem lida. Confira o texto e toque em Analisar.')}
  catch(e){pmsg('Não foi possível ler a imagem ('+esc(e.message)+'). Digite os itens no campo.',1)}}
 let PMODO=LS.get('pmodo','import'),PADD=false,PBM='',PSEL=0,PRS=[],PDET='';
+let PLISTA=LS.get('plista',false),PSELON=false,PQSEL={},PDOPEN={};
 function pdModo(m,quieto){
  if(!quieto&&m!==PMODO&&PD.itens.length){
   if(!confirm('Trocar de modo apaga os '+PD.itens.length+' itens em edição. Continuar?'))return;
@@ -3576,6 +3645,21 @@ function ptotDraw(){
   +(T.bn?'<p class="hint"><b style="color:var(--pri)">'+T.bn+(T.bn===1?' item em troca':' itens em troca')+'</b> · '+nfmt(T.bq)+' un combinadas para vir bonificadas na nota. Não entram no total.</p>':''):'';
  pfillDraw();
  $('#pbtn').hidden=!PD.itens.length}
+// o bloco só perde o destaque quando os três estão preenchidos
+function pdadosDraw(){
+ const el=$('#pdados'),m=$('#pdfalta');if(!el||!m)return;
+ // depois de salvar, os campos voltam ao que PD diz — sem deixar valor velho na tela
+ const ac=document.activeElement;
+ const lj=$('#ploja');if(lj&&lj!==ac&&lj.value!==(PD.loja||''))lj.value=PD.loja||'';
+ const pz=$('#pprz');if(pz&&pz!==ac&&pz.value!==(PD.prazo||''))pz.value=PD.prazo||'';
+ const fn=$('#pforn');if(fn&&fn!==ac&&fn.value!==(PD.forn||''))fn.value=PD.forn||'';
+ const f=[];
+ if(!PD.loja)f.push('loja');
+ if(!(PD.forn||'').trim())f.push('fornecedor');
+ if(!(PD.prazo||'').trim())f.push('prazo');
+ el.classList.toggle('ok',!f.length);
+ m.className=f.length?'falta':'pronto';
+ m.textContent=f.length?('falta '+f.join(', ')):'✓ completo'}
 function pddraw(){
  const el=$('#plista');if(!el)return;
  PD.itens.forEach(x=>{if(!x.id)x.id=pdid()});
@@ -3586,17 +3670,21 @@ function pddraw(){
  const outros=PD.itens.map((x,k)=>[x,k]).filter(([x])=>x.id!==PD.edit).sort((a,b)=>pdOrdena(a[0],b[0]));
  el.innerHTML=outros.length?'<div class="plinhas">'+outros.map(([x,k])=>pdLinha(x,k)).join('')+'</div>'
   :(PD.itens.length?'':'<p class="hint">Nenhum item ainda. Use <b>Ler PDF do fornecedor</b>, ou passe para o modo <b>Manual</b> para ler o código de barras e buscar na Grade.</p>');
- ptotDraw();
+ ptotDraw();pdadosDraw();
  try{pdListaOculta()}catch(e){}
  const hs=$('#phist');if(!hs)return;
  if(!PED.length){hs.innerHTML='<p class="hint">Nenhum pedido salvo ainda.</p>';return}
  const ST2={aberto:['Aberto','c-info'],conf:['Aguardando NF','c-warn'],nf:['NF emitida','c-info'],recebido:['Recebido','c-ok']};
- const andamento=PED.map((x,i)=>[x,i]).filter(x=>(x[0].status||'aberto')!=='recebido').reverse();
- const feitos=PED.map((x,i)=>[x,i]).filter(x=>x[0].status==='recebido').reverse();
+ const vivos=PED.map((x,i)=>[x,i]).filter(x=>!x[0].qr);
+ const andamento=vivos.filter(x=>(x[0].status||'aberto')!=='recebido').reverse();
+ const feitos=vivos.filter(x=>x[0].status==='recebido').reverse();
+ const quar=PED.map((x,i)=>[x,i]).filter(x=>x[0].qr).reverse();
  const linha=(x,j)=>{
   const st=ST2[x.status||'aberto'],aberto2=PDET===(x.id||String(j)),O=aberto2?ocorrencias(x):[];
-  let s='<div class="ped3'+(aberto2?' on':'')+'" data-pdet="'+esc(x.id||j)+'">'
-   +'<div class="l1"><span class="f">'+esc(x.forn||'sem fornecedor')+'</span><span class="r"><span class="badge '+st[1]+'">'+st[0]+'</span>'
+  let s='<div class="ped3'+(aberto2?' on':'')+(PSELON?' sel':'')+'" data-pdet="'+esc(x.id||j)+'">'
+   +(PSELON?'<input type="checkbox" class="pck" data-pck="'+esc(x.id||j)+'"'+(PQSEL[x.id||j]?' checked':'')+'>':'')
+   +'<div class="l1"><span class="f">'+esc(x.forn||'sem fornecedor')+'</span><span class="r">'
+   +(x.edit?'<span class="badge c-warn">editado</span>':'')+'<span class="badge '+st[1]+'">'+st[0]+'</span>'
    +(x.nuvem?'':'<button class="pdel" data-pdel="'+esc(x.id||j)+'" title="Apagar">✕</button>')+'<span class="ch">'+(aberto2?'▴':'▾')+'</span></span></div>'
    +'<div class="m">'+(x.loja?esc(x.loja)+' · ':'')+hora(x.ts)+' · '+x.itens.length+' itens · '+R(x.total)+(x.prazo?' · '+esc(x.prazo):'')+(x.nuvem?'':' · <b>a enviar</b>')+'</div></div>';
   if(!aberto2)return s;
@@ -3604,15 +3692,37 @@ function pddraw(){
   if(O.length)s+='<p class="t2">Ocorrências ('+O.length+')</p>'+ocOrdena(O).map(ocLinha).join('');
   else if(raw.length&&!demo&&(x.status==='conf'||x.status==='nf'))s+='<p class="hint r-ok">Nenhuma divergência entre a nota carregada e este pedido.</p>';
   else s+='<p class="hint">Carregue a nota na aba Conferir para ver as divergências.</p>';
-  s+='<div class="btns">'+((x.status||'aberto')==='aberto'?'<button class="chip" data-pconf="'+j+'">fechar e aguardar NF</button>':'')
+  const ab=(x.status||'aberto')==='aberto';
+  if(x.edit)s+='<p class="hint">✎ Editado em '+hora(x.edit)+(x.edits>1?' · '+x.edits+' vezes':'')+'.</p>';
+  if(!ab)s+='<p class="hint">Fechado para edição: o pedido já está em <b>'+st[0]+'</b>.'
+   +(x.status==='conf'?' Para mexer, volte para Aberto abaixo.':'')+'</p>';
+  s+='<div class="btns">'+(ab?'<button class="chip" data-pedit="'+j+'">editar itens</button><button class="chip" data-pconf="'+j+'">fechar e aguardar NF</button>':'')
    +(x.status==='conf'?'<button class="chip" data-pvolta="'+j+'">voltar para aberto</button>':'')
    +(x.status==='nf'?'<button class="chip" data-prec="'+j+'">marcar como recebido</button>':'')
    +'<button class="chip" data-pren="'+j+'">renomear fornecedor</button>'
-   +'<button class="chip" data-pe="'+j+'">espelho</button><button class="chip" data-px="'+j+'">excluir</button></div></div>';
+   +'<button class="chip" data-pe="'+j+'">espelho</button>'
+   +'<button class="chip" data-pqr="'+j+'">'+(x.qr?'tirar da quarentena':'mandar para a quarentena')+'</button>'
+   +'<button class="chip" data-px="'+j+'">excluir</button></div></div>';
   return s};
+ if(!PLISTA){
+  hs.innerHTML='<div class="btns" style="margin-top:12px"><button class="btn" id="pvl">Ver pedidos ('+andamento.length+' em andamento)</button></div>'
+   +(quar.length?'<p class="hint">'+quar.length+' em quarentena.</p>':'');
+  try{xetapa()}catch(e){}
+  return}
  hs.innerHTML='<div class="row" style="margin:14px 0 6px"><b class="t">Pedidos em andamento</b><span class="hint" style="margin:0">'+andamento.length+' em aberto · '+feitos.length+' recebidos</span></div>'
+  +'<div class="btns" style="margin:0 0 7px">'
+   +'<button class="btn" id="pvl">Esconder a lista</button>'
+   +'<button class="btn'+(PSELON?' pri':'')+'" id="pselb">'+(PSELON?'Cancelar seleção':'Arrumar a lista')+'</button></div>'
+  +(PSELON?'<p class="hint">Marque os pedidos de teste e mande para a quarentena. Eles saem da lista, continuam guardados.</p>'
+   +'<div class="btns"><button class="btn pri" id="pqrgo">Mandar '+Object.keys(PQSEL).filter(k=>PQSEL[k]).length+' para a quarentena</button>'
+   +'<button class="btn" id="pselall">Marcar todos</button></div>':'')
   +(andamento.length?'<div class="phead2"><span>Fornecedor</span><span>Data</span><span>Status</span><span></span></div>'+andamento.map(x=>linha(x[0],x[1])).join(''):'<p class="hint">Nenhum pedido em andamento.</p>')
-  +(feitos.length?'<details class="hint" style="margin-top:10px"><summary>Recebidos ('+feitos.length+')</summary><div class="phead2"><span>Fornecedor</span><span>Data</span><span>Status</span><span></span></div>'+feitos.map(x=>linha(x[0],x[1])).join('')+'</details>':'')
+  +(feitos.length?'<details class="hint" id="pfeit"'+(PDOPEN.pfeit?' open':'')+' style="margin-top:10px"><summary>Recebidos ('+feitos.length+')</summary><div class="phead2"><span>Fornecedor</span><span>Data</span><span>Status</span><span></span></div>'+feitos.map(x=>linha(x[0],x[1])).join('')+'</details>':'')
+  +(quar.length?'<details class="hint" id="pquar"'+(PDOPEN.pquar?' open':'')+' style="margin-top:10px"><summary>Quarentena ('+quar.length+')</summary>'
+   +'<p class="hint">Fora da lista principal e fora das contas. Guardados para consulta; dá para tirar daqui a qualquer momento.</p>'
+   +'<div class="phead2"><span>Fornecedor</span><span>Data</span><span>Status</span><span></span></div>'
+   +quar.map(x=>linha(x[0],x[1])).join('')+'</details>':'');
+ ['pfeit','pquar'].forEach(id=>{const d=$('#'+id);if(d)d.ontoggle=()=>{PDOPEN[id]=d.open}});
  try{xetapa()}catch(e){}
 }
 function pdAtualiza(i){
@@ -3638,6 +3748,23 @@ function pdEspelho(p){
   +p.itens.map(i=>'• '+nfmt(i.q)+' x '+(i.cod?i.cod+' · ':'')+i.desc+(i.bon?' · *TROCA (bonificado)*':(i.pc?' · '+R(i.pc)+(i.emb>1?' (un '+R(i.pc/i.emb)+')':'')+' = '+R(i.q*i.pc):''))+(soNum(i.ean)?'\n   cód. barras '+soNum(i.ean):'')).join('\n')
   +(function(){const B=p.itens.filter(i=>i.bon);return B.length?'\n\n*TROCAS COMBINADAS* ('+B.length+') — vêm bonificadas na nota, sem custo:\n'+B.map(i=>'• '+nfmt(i.q)+' x '+i.desc).join('\n'):''})()
   +'\n\nItens: '+p.itens.length+'\n*TOTAL DO PEDIDO: '+R(p.total)+'*'}
+// reabrir um pedido Aberto para mexer: volta para a tela de montagem, e salvar atualiza o mesmo pedido
+function pdReabre(i){
+ const p=PED[i];if(!p)return;
+ if((p.status||'aberto')!=='aberto'){
+  pmsg('Este pedido está em <b>'+((p.status==='conf')?'Aguardando NF':p.status==='nf'?'NF emitida':'Recebido')+'</b> e não pode ser editado. Volte para Aberto antes.',1);return}
+ if(PD.itens.length&&!confirm('A tela tem '+PD.itens.length+' itens em montagem. Trocar pelos '+p.itens.length+' itens do pedido de '+(p.forn||'sem fornecedor')+'?'))return;
+ PD={loja:p.loja||LOJA||'',forn:p.forn||'',prazo:p.prazo||'',cnpj:p.cnpj||'',
+  itens:p.itens.map(i2=>Object.assign({id:pdid()},i2)),
+  origem:'manual',ok:true,fornok:true,edit:null,edid:p.id};
+ PBQ={};PBM='';PRS=[];PDET='';
+ pdsalva();
+ const f=$('#pforn');if(f)f.value=PD.forn;
+ const lj=$('#ploja');if(lj)lj.value=PD.loja;
+ const pz=$('#pprz');if(pz)pz.value=PD.prazo;
+ pddraw();
+ try{window.scrollTo({top:0,behavior:'auto'})}catch(e){window.scrollTo(0,0)}
+ pmsg('Editando o pedido de <b>'+esc(p.forn||'sem fornecedor')+'</b> ('+hora(p.ts)+'). Ao salvar, ele é atualizado — não vira pedido novo.')}
 async function pdSalva(){
  if(!PD.itens.length){pmsg('Nenhum item para salvar.',1);return}
  if(PD.origem==='import'&&!PD.ok){pmsg('Este pedido veio de PDF ou texto. Marque <b>Conferi todos os itens</b> antes de salvar.',1);return}
@@ -3649,8 +3776,15 @@ async function pdSalva(){
    {const c=$('#pforn');if(c){c.focus();c.select();try{c.scrollIntoView({block:'center'})}catch(e){}}
     pmsg('Corrija o nome do fornecedor e salve de novo.',1);return}
   PD.fornok=true}
+ const ED=PD.edid?PED[achaPed(PD.edid)]:null;
  const T=pdTotais(),p={id:pdid(),ts:Date.now(),loja:PD.loja||LOJA||'',forn:PD.forn||'',itens:PD.itens.map(i=>({desc:i.desc,q:i.q,pc:i.pc,emb:pdEmb(i),cu:Math.round(pdUnit(i)*10000)/10000,cod:i.cod||'',ean:i.ean||'',un:i.un||'',conf:!!i.conf,bon:!!i.bon})),total:Math.round(T.v*100)/100,prazo:PD.prazo||'',status:'aberto',nuvem:false};
- PED.push(p);if(PED.length>200)PED=PED.slice(-200);LS.set('pedidos',PED);
+ if(ED){
+  // atualiza no lugar e deixa a marca de que foi mexido
+  p.id=ED.id;p.ts=ED.ts;p.nuvemid=ED.nuvemid;p.nf=ED.nf||'';p.status=ED.status||'aberto';p.qr=ED.qr||0;
+  p.edit=Date.now();p.edits=(ED.edits||0)+1;p.nuvem=false;
+  PED[achaPed(ED.id)]=p}
+ else{PED.push(p);if(PED.length>200)PED=PED.slice(-200)}
+ LS.set('pedidos',PED);
  PD.itens.forEach(i=>{if(i.cod&&i.conf){PEDAS[H(i.desc)]=i.cod;dicGrava(PD.cnpj||'',i)}});LS.set('pedas',PEDAS);dicSalva();
  if(PD.cnpj)dicEnvia(PD.cnpj).catch(()=>{});
  PD={forn:'',prazo:'',loja:LOJA||'',itens:[],origem:'manual',ok:false,edit:null};PBQ={};PBM='';PRS=[];pdsalva();
@@ -3660,8 +3794,9 @@ async function pdSalva(){
  $('#pres').innerHTML='';
  pddraw();
  try{window.scrollTo({top:0,behavior:'auto'})}catch(e){window.scrollTo(0,0)}
- pmsg('✓ Pedido salvo com '+p.itens.length+' itens · '+R(p.total)+'. Tela pronta para o próximo pedido.');
- if(logado())pdEnvia(p).then(()=>pddraw()).catch(()=>{})}
+ pmsg(ED?('✓ Pedido de <b>'+esc(p.forn||'sem fornecedor')+'</b> atualizado: '+p.itens.length+' itens · '+R(p.total)+'. Fica marcado como editado na lista.')
+       :('✓ Pedido salvo com '+p.itens.length+' itens · '+R(p.total)+'. Tela pronta para o próximo pedido.'));
+ if(logado())pdSobe(p).then(()=>pddraw()).catch(()=>{})}
 async function pdStatus(i,s){
  const p=PED[i];if(!p)return;
  p.status=s;LS.set('pedidos',PED);pddraw();
@@ -3670,10 +3805,16 @@ async function pdStatus(i,s){
  if(logado()&&(p.nuvemid||p.id)){try{await sb('/rest/v1/pedidos?id=eq.'+encodeURIComponent(p.nuvemid||p.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{status:s,itens:pdCorpo(p,false).itens}})}catch(e){}}}
 function pdCorpo(p,comLoja){
  const b={fornecedor:p.forn||null,aparelho:APAR||'sem nome',total:p.total,
-  itens:p.itens.concat([{meta:1,loja:p.loja||'',prazo:p.prazo||'',nf:p.nf||'',ref:p.id||'',cruz:p.cruz||null,aceitos:p.aceitos||null}]),
+  itens:p.itens.concat([{meta:1,loja:p.loja||'',prazo:p.prazo||'',nf:p.nf||'',ref:p.id||'',cruz:p.cruz||null,aceitos:p.aceitos||null,qr:p.qr?1:0,edit:p.edit||0,edits:p.edits||0}]),
   status:p.status||'aberto',criado_em:iso(p.ts)};
  if(comLoja){b.loja=p.loja||null;b.prazo=p.prazo||null;b.nf=p.nf||null}
  return b}
+// pedido que já está na nuvem é atualizado no lugar; novo é criado
+async function pdSobe(p){
+ if(!logado()||!p)return;
+ if(p.nuvemid){try{await sb('/rest/v1/pedidos?id=eq.'+encodeURIComponent(p.nuvemid),{method:'PATCH',headers:{Prefer:'return=minimal'},
+   body:{status:p.status||'aberto',total:p.total,itens:pdCorpo(p,false).itens}});p.nuvem=true;LS.set('pedidos',PED)}catch(e){}}
+ else{try{await pdEnvia(p)}catch(e){}}}
 async function pdEnvia(p){
  let r;
  try{r=await sb('/rest/v1/pedidos',{method:'POST',headers:{Prefer:'return=representation'},body:pdCorpo(p,true)})}
@@ -3693,7 +3834,7 @@ async function pdBaixa(silencioso){
    if(!p){
     p={id:ref||pdid(),nuvemid:r.id,ts,forn:r.fornecedor||'',loja:r.loja||meta.loja||'',prazo:r.prazo||meta.prazo||'',
        itens,total:+r.total||0,status:r.status||'aberto',nf:r.nf||meta.nf||'',nuvem:true,
-       cruz:meta.cruz||null,aceitos:meta.aceitos||null};
+       cruz:meta.cruz||null,aceitos:meta.aceitos||null,qr:meta.qr?1:0,edit:meta.edit||0,edits:meta.edits||0};
     PED.push(p);novos++}
    else{
     p.nuvemid=r.id;p.nuvem=true;
@@ -4091,8 +4232,8 @@ setTimeout(async()=>{
  if(!EVI&&!IOS&&welcPrecisa()){try{WDIAG=await diagInst()}catch(e){}}
  WREADY=true;welcDraw()},1500);
 if('serviceWorker' in navigator&&HOSP){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
-$('#ploja').onchange=e=>{PD.loja=e.target.value;pdsalva()};
-$('#pforn').oninput=e=>{PD.forn=e.target.value.trim().slice(0,60);PD.fornok=true;pdsalva();ptrcDraw()};
+$('#ploja').onchange=e=>{PD.loja=e.target.value;pdsalva();pdadosDraw()};
+$('#pforn').oninput=e=>{PD.forn=e.target.value.trim().slice(0,60);PD.fornok=true;pdsalva();ptrcDraw();pdadosDraw()};
 $('#ptrc').onclick=e=>{const b=e.target.closest?e.target.closest('[data-ptrc]'):null;if(!b)return;
  const L=prvTrocasDe(PD.forn);if(!L.length)return;
  let n=0;
@@ -4101,8 +4242,8 @@ $('#ptrc').onclick=e=>{const b=e.target.closest?e.target.closest('[data-ptrc]'):
   PD.itens.push({id:pdid(),desc:o.desc,q:o.q,pc:0,emb:0,cod:o.cod||'',ean:o.ean||'',un:'',conf:!!o.cod,bon:true,prv:o.id});n++});
  if(n){pdsalva();pddraw();ptrcDraw();
   pmsg('<b>'+n+(n===1?' item de troca entrou':' itens de troca entraram')+'</b> no pedido, já marcados como troca. Confira a quantidade antes de enviar.')}};
-$('#pprz').onchange=e=>{PD.prazo=e.target.value;pdsalva()};
-$('#pprz2').oninput=e=>{PD.prazo=e.target.value.trim().slice(0,40);pdsalva()};
+$('#pprz').onchange=e=>{PD.prazo=e.target.value;pdsalva();pdadosDraw()};
+$('#pprz2').oninput=e=>{PD.prazo=e.target.value.trim().slice(0,40);pdsalva();pdadosDraw()};
 try{const pv=$('#pviad');if(pv)pv.innerHTML=IOS
  ?'<b>No iPhone:</b> no WhatsApp, toque no PDF → <b>Compartilhar</b> → <b>Salvar em Arquivos</b>. Depois volte aqui e toque em <b>Ler PDF do fornecedor</b>.'
  :'<b>Atalho:</b> no WhatsApp, segure o PDF → <b>Compartilhar</b> → <b>Kostta Loja</b>. O app abre já lendo o pedido.'}catch(e){}
@@ -4110,6 +4251,16 @@ $('#pm-manual').onclick=()=>pdModo('manual');$('#pm-import').onclick=()=>pdModo(
 $('#pmais2').onclick=()=>{const d=$('#pp-txt');if(!d)return;d.hidden=!d.hidden;
  $('#pmais2').textContent=d.hidden?'O PDF não funcionou':'Esconder';
  if(!d.hidden)try{d.scrollIntoView({block:'center'})}catch(e){}};
+$('#pens2').onclick=e=>{const t=e.target,c=x=>t.closest?t.closest(x):null;
+ if(c('#pcancen')){pensFecha();return}
+ const b=c('[data-pcb]');if(!b||!PFALHA)return;
+ PCAB={pg:0,i:+b.dataset.pcb};
+ pensFecha();
+ pmsg('Relendo a partir da linha '+(PCAB.i+1)+'…');
+ setTimeout(()=>{pdPaginas(PFALHA.pgs,PFALHA.nome);
+  if(!PLAST||!PLAST.itens||!PLAST.itens.length){PCAB=null;
+   pmsg('Com esse cabeçalho também não deu. Tente outra linha — ou use <b>O PDF não funcionou</b> para mandar o arquivo ao suporte.',1);
+   pensAbre()}},40)};
 $('#pfill').onclick=e=>{const t=e.target,c=x=>t.closest?t.closest(x):null;
  if(c('#pfb')){PFILL=true;pfillDraw();
   setTimeout(()=>{const f=$('#pfill').querySelector('[data-pfc]');if(f){try{f.scrollIntoView({block:'center'})}catch(e2){}f.focus()}},60);return}
@@ -4187,7 +4338,9 @@ $('#pres').onclick=e=>{
 $('#pcop').onclick=async()=>{const t=$('#ptxt').value;if(!t.trim()){pmsg('Nada para copiar.',1);return}try{await navigator.clipboard.writeText(t);pmsg('Texto copiado. Cole aqui no chat para eu analisar.')}catch(e){$('#ptxt').focus();$('#ptxt').select();pmsg('Selecionei o texto: copie com Ctrl+C.')}};
 $('#pana').onclick=pdAnalisa;
 $('#ppdf').onclick=()=>{pmsg('Escolha o arquivo PDF…');$('#pfp').click()};
-$('#pmsg').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pcol],[data-play],[data-pvolta]'):null;if(!b)return;
+$('#pmsg').onclick=e=>{
+ if(e.target.closest&&e.target.closest('#pens')){pensAbre();return}
+ const b=e.target.closest?e.target.closest('[data-pcol],[data-play],[data-pvolta]'):null;if(!b)return;
  if(b.dataset.play!=null){pdLaySalva();return}
  if(b.dataset.pvolta!=null){pdReaplica();return}
  if(b.dataset.pcol!=null){const m=$('#pmsg');if(!m)return;
@@ -4258,16 +4411,41 @@ $('#plista').onclick=e=>{const al=e.target.closest?e.target.closest('[data-pr],[
   const q=$('[data-pq="'+t.ped+'"]');if(q){try{q.focus({preventScroll:true})}catch(x){try{q.focus()}catch(y){}}try{q.select()}catch(x){}
    marcaFoco(q);aoTopo(q)}}};
 $('#pavis').onchange=e=>{if(e.target.dataset.pok){PD.ok=!!e.target.checked;pdsalva();pmsg(PD.ok?'Conferência marcada. Pode salvar o pedido.':'')}};
-$('#phist').onclick=e=>{const dl=e.target.closest?e.target.closest('[data-pdel]'):null;
+$('#phist').onchange=e=>{const c=e.target.closest?e.target.closest('[data-pck]'):null;if(!c)return;
+ PQSEL[c.dataset.pck]=c.checked;pddraw()};
+$('#phist').onclick=e=>{
+ const cx=e.target.closest?e.target.closest('[data-pck]'):null;if(cx){e.stopPropagation();return}
+ const c2=x=>e.target.closest?e.target.closest(x):null;
+ if(c2('#pvl')){PLISTA=!PLISTA;LS.set('plista',PLISTA);if(!PLISTA){PSELON=false;PQSEL={}}pddraw();return}
+ if(c2('#pselb')){PSELON=!PSELON;PQSEL={};pddraw();return}
+ if(c2('#pselall')){const todos=PED.filter(x=>!x.qr&&(x.status||'aberto')!=='recebido');
+  const marca=todos.some(x=>!PQSEL[x.id]);todos.forEach(x=>{PQSEL[x.id]=marca});pddraw();return}
+ if(c2('#pqrgo')){
+  const ids=Object.keys(PQSEL).filter(k=>PQSEL[k]);
+  if(!ids.length){pmsg('Marque ao menos um pedido.',1);return}
+  if(!confirm('Mandar '+ids.length+' pedido(s) para a quarentena? Eles saem da lista e das contas, mas continuam guardados.'))return;
+  let n=0;ids.forEach(id=>{const i=achaPed(id);if(i>=0){PED[i].qr=1;PED[i].nuvem=false;n++}});
+  PQSEL={};PSELON=false;LS.set('pedidos',PED);pddraw();
+  pmsg('<b>'+n+(n===1?' pedido foi':' pedidos foram')+'</b> para a quarentena. Estão no fim da lista, em Quarentena.');
+  if(logado())(async()=>{for(const id of ids){const i=achaPed(id);if(i>=0)await pdSobe(PED[i])}pddraw()})().catch(()=>{});
+  return}
+ const dl=e.target.closest?e.target.closest('[data-pdel]'):null;
  if(dl){const i=achaPed(dl.dataset.pdel);
   if(i>=0&&confirm('Apagar o pedido de '+(PED[i].forn||'sem fornecedor')+'? Ele ainda não foi enviado para a nuvem.')){PED.splice(i,1);PDET='';LS.set('pedidos',PED);pddraw();pmsg('Pedido apagado deste aparelho.')}
   return}
- const al=e.target.closest?e.target.closest('[data-pconf],[data-pvolta],[data-prec],[data-pe],[data-px],[data-pdet],[data-pren]'):null,t=(al&&al.dataset)||e.target.dataset;
+ const al=e.target.closest?e.target.closest('[data-pconf],[data-pvolta],[data-prec],[data-pe],[data-px],[data-pdet],[data-pren],[data-pqr],[data-pedit]'):null,t=(al&&al.dataset)||e.target.dataset;
  if(t.pdet!=null){PDET=(PDET===t.pdet)?'':t.pdet;pddraw();return}
  if(t.pconf!=null){pdStatus(+t.pconf,'conf');return}
  if(t.prec!=null){pdStatus(+t.prec,'recebido');return}
- if(t.pvolta!=null){pdStatus(+t.pvolta,'aberto');return}
+ if(t.pvolta!=null){const p=PED[+t.pvolta];
+  if(p&&!confirm('Voltar o pedido de '+(p.forn||'sem fornecedor')+' para Aberto?\n\nEm Aguardando NF ele está protegido contra mudanças. Reaberto, volta a aceitar edição.'))return;
+  pdStatus(+t.pvolta,'aberto');return}
  if(t.pe!=null){pdShare(+t.pe);return}
+ if(t.pqr!=null){const p=PED[+t.pqr];if(!p)return;
+  p.qr=p.qr?0:1;p.nuvem=false;LS.set('pedidos',PED);PDET='';pddraw();
+  pmsg(p.qr?'Pedido de <b>'+esc(p.forn||'sem fornecedor')+'</b> foi para a quarentena.':'Pedido de <b>'+esc(p.forn||'sem fornecedor')+'</b> voltou para a lista.');
+  if(logado())pdSobe(p).then(()=>pddraw()).catch(()=>{});return}
+ if(t.pedit!=null){pdReabre(+t.pedit);return}
  if(t.pren!=null){const p=PED[+t.pren];if(!p)return;
   const n=prompt('Nome do fornecedor deste pedido:',p.forn||'');
   if(n==null)return;

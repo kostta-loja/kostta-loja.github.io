@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.12.01u (confira em Mais → Ajustes) · cache `kostta-v49`
+- **Versão:** 2026.12.02w (confira em Mais → Ajustes) · cache `kostta-v51`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -38,6 +38,25 @@ O app lê a tabela do PDF e monta o pedido. Como ele acerta:
 - **PDF girado 90°** é detectado e desvirado.
 - **Várias páginas:** o cabeçalho só existe na primeira; as demais herdam as colunas dela.
 
+### Dados do pedido
+
+**Loja, Fornecedor e Prazo** ficam num bloco destacado logo abaixo dos botões de leitura — é onde você completa o que o PDF não trouxe. Enquanto faltar algo, o bloco fica com borda laranja e diz o que falta; completo, ele recua para o cinza.
+
+### A lista de pedidos
+
+Vem **recolhida**: a tela fica limpa e um toque em **Ver pedidos** abre. Dentro, **Recebidos** e **Quarentena** são seções próprias, também recolhidas.
+
+Tocar num pedido abre o detalhe — isso vale para qualquer status, e serve para consultar sem mexer.
+
+| Status | O que dá para fazer |
+|---|---|
+| **Aberto** | **editar itens**: o pedido volta para a tela de montagem; ao salvar, ele é atualizado, não vira pedido novo, e passa a mostrar a etiqueta **editado** |
+| **Aguardando NF** em diante | só leitura. Para mexer, use **voltar para aberto** — o app confirma antes, para a mudança ser consciente |
+
+### Quarentena
+
+Pedido de teste não precisa ser apagado: **mandar para a quarentena** tira ele da lista e das contas, e ele continua guardado para consulta. Em **Arrumar a lista** dá para marcar vários de uma vez e mandar todos juntos. Voltar é um toque. A quarentena acompanha as quatro lojas pela nuvem.
+
 ### Fornecedor novo? É só ler
 
 **O app não precisa conhecer o fornecedor para ler o PDF.** A leitura é geométrica: ele acha a tabela pela posição do texto na página e confirma as colunas pela aritmética (quantidade × preço = total em pelo menos 80% das linhas). Fornecedor inédito é lido na primeira vez, igual aos outros.
@@ -64,7 +83,15 @@ O que o histórico muda é só a **conferência**: sem layout guardado o app ped
 
 Abaixo do botão de ler o PDF fica a lista **fornecedores com a leitura aprendida**, mostrando quantos pedidos cada um já teve, quantos fecharam a conta e quais já entram **direto**. O ✕ esquece um layout, caso ele tenha aprendido errado — o app reaprende no PDF seguinte.
 
-Quando um PDF realmente não abre (é foto de papel digitalizado, ou a tabela não tem estrutura), use **O PDF não funcionou → Copiar para suporte**: aí sim o arquivo precisa ser visto por quem mantém o app.
+### Ensinar o app a ler um PDF
+
+Quando a leitura falha, aparece **Ensinar o app a ler este PDF**. Ele mostra as linhas da primeira página, com as prováveis em negrito, e pede um toque na que é o **cabeçalho da tabela** — aquela com Produto, Descrição, Qtde, Preço. O app relê a partir dali na hora.
+
+Deu certo? Ajuste o que precisar em **Conferir as colunas** e toque em **Salvar o layout deste fornecedor**. Dessa vez o app guarda também **o texto do cabeçalho**, então o próximo pedido desse fornecedor é lido sozinho — e o layout vale para as quatro lojas, porque sobe para a nuvem.
+
+Não deu? Toque em outra linha e tente de novo; o botão continua ali.
+
+Sobra o caso em que o pedido **não é uma tabela** e nenhum cabeçalho existe para apontar — ou é foto de papel digitalizado. Aí use **O PDF não funcionou → Copiar para suporte**: esse arquivo precisa ser visto por quem mantém o app.
 
 ### Layout por fornecedor
 
