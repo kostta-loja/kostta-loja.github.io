@@ -152,6 +152,26 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .prvv b{display:block;font-size:14px;font-weight:800}
 .prvv small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
 .prvet{display:inline-flex;flex-wrap:wrap;gap:5px;margin-top:3px;vertical-align:middle}
+.dsh{margin-top:4px}
+.dsh .dh{margin:15px 0 6px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:800}
+.dsh .dh:first-child{margin-top:8px}
+.dsg{width:100%;height:auto;display:block}
+.dlead{background:var(--soft);border-radius:12px;padding:11px 12px;font-size:13.5px;line-height:1.45}
+.dlead b{font-weight:800}
+.dbr{display:grid;gap:7px;margin-top:4px}
+.dbi{background:var(--soft);border-radius:10px;padding:8px 10px}
+.dbt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px}
+.dbt small{color:var(--mut);font-size:11px;white-space:nowrap}
+.dbb{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--bd);margin-top:7px}
+.dbb i{display:block;height:100%}
+.dtab{width:100%;border-collapse:collapse;font-size:12px;margin-top:2px}
+.dtab th{text-align:right;font-size:10px;color:var(--mut);font-weight:700;padding:4px 3px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.dtab td{text-align:right;padding:6px 3px;border-bottom:1px solid var(--bd)}
+.dtab th:first-child,.dtab td:first-child{text-align:left}
+.dtab tr:last-child td{border-bottom:0}
+.dlg{display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:7px}
+.dlg span{display:inline-flex;align-items:center;gap:5px}
+.dlg i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .prvac{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:7px;font-size:10.5px;font-weight:800;letter-spacing:.3px}
 .gm3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .gm3>div{background:var(--soft);border-radius:12px;padding:9px 10px}
@@ -675,6 +695,8 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   </section>
   <section class="box">
     <div id="prvpainel"></div>
+    <div class="btns" id="prvresb" hidden><button class="btn" id="prvres">Ver os resultados</button></div>
+    <div id="prvdash" hidden></div>
     <div class="seg" id="prvfil"></div>
     <div class="seg" id="prvfl" hidden></div>
     <div id="prvlista"></div>
@@ -738,7 +760,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.03z';
+const VER='2026.12.03aa';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2490,7 +2512,95 @@ function prvDraw(){
  const L=prvLista(),el=$('#prvlista');
  if(el)el.innerHTML=L.length?'<div class="prv">'+L.map(prvLinha).join('')+'</div>'
   :'<p class="hint" style="margin-top:9px">'+(PRV.length?(PRVF==='aberto'?'✓ Nada em aberto. Tudo que foi registrado já teve destino.':'Nada neste filtro.'):'')+'</p>';
- const b=$('#prvbtn');if(b)b.hidden=!PRV.length}
+ const b=$('#prvbtn');if(b)b.hidden=!PRV.length;
+ try{prvDashDraw()}catch(e){}}
+/* ===== painel de resultados: o que as ações recuperaram ===== */
+const PRVMES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function prvMesK(ms){const d=new Date(ms||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function prvMesRot(k){const p=String(k).split('-');return PRVMES[+p[1]-1]+'/'+p[0].slice(2)}
+function prvK(v){v=+v||0;return v>=1000?String((Math.round(v/100)/10).toFixed(1)).replace('.',',')+'k':String(Math.round(v))}
+function prvTmp(ms){const d=ms/864e5;return d<1?'menos de 1 dia':d<1.5?'1 dia':Math.round(d)+' dias'}
+function prvDados(){
+ const vivos=PRV.filter(o=>o.st!=='cancelado'),feitos=vivos.filter(o=>o.st==='feito');
+ const soma=(alvo,o)=>{const v=prvRisco(o);alvo.n++;
+  if(o.st==='feito'){if(o.res==='perdido')alvo.perd+=v;else alvo.rec+=v}else alvo.risco+=v};
+ const novo=x=>Object.assign({n:0,rec:0,perd:0,risco:0},x);
+ const M={};feitos.forEach(o=>{const k=prvMesK(o.fts||o.ts);soma(M[k]||(M[k]=novo({k:k})),o)});
+ const A={};vivos.forEach(o=>{if(!o.acao)return;soma(A[o.acao]||(A[o.acao]=novo({a:o.acao})),o)});
+ const L={};vivos.forEach(o=>{const k=o.loja||'sem loja';soma(L[k]||(L[k]=novo({k:k})),o)});
+ const lim=Date.now()-90*864e5,F={};
+ vivos.forEach(o=>{if(!o.forn||(o.ts||0)<lim)return;const x=F[o.forn]||(F[o.forn]={f:o.forn,n:0,v:0});x.n++;x.v+=prvRisco(o)});
+ const dt=feitos.filter(o=>o.fts&&o.ts&&o.fts>o.ts).map(o=>o.fts-o.ts);
+ return {meses:Object.keys(M).sort().slice(-6).map(k=>M[k]),
+  acoes:Object.keys(A).map(k=>A[k]).sort((a,b)=>(b.rec+b.perd+b.risco)-(a.rec+a.perd+a.risco)),
+  lojas:Object.keys(L).map(k=>L[k]).sort((a,b)=>(b.rec+b.perd+b.risco)-(a.rec+a.perd+a.risco)),
+  forns:Object.keys(F).map(k=>F[k]).sort((a,b)=>b.v-a.v).slice(0,5),
+  med:dt.length?dt.reduce((a,b)=>a+b,0)/dt.length:0,nfeitos:feitos.length,
+  semA:vivos.filter(o=>prvAberto(o)&&!o.acao).length,cancel:prvCancelados().length}}
+function prvGrafMes(M){
+ const W=330,H=136,pb=32,pt=20,n=M.length;
+ let max=1;M.forEach(m=>{if(m.rec+m.perd>max)max=m.rec+m.perd});
+ const gap=n>4?7:10,bw=Math.max(16,Math.min(44,(W-4-gap*(n-1))/n)),inner=H-pb-pt,y0=H-pb;
+ const x0=(W-(n*bw+gap*(n-1)))/2;
+ let g='<svg class="dsg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Valor recuperado e perdido por mês">';
+ g+='<line x1="0" y1="'+y0+'" x2="'+W+'" y2="'+y0+'" stroke="var(--bd)" stroke-width="1"/>';
+ M.forEach((m,i)=>{
+  const t=m.rec+m.perd,X=Math.round(x0+i*(bw+gap)),
+   hp=t?Math.max(m.perd>0?2:0,(m.perd/max)*inner):0,
+   hr=t?Math.max(m.rec>0?2:0,(m.rec/max)*inner):0;
+  if(hp>0)g+='<rect x="'+X+'" y="'+(y0-hp).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hp.toFixed(1)+'" fill="var(--bad)"/>';
+  if(hr>0)g+='<rect x="'+X+'" y="'+(y0-hp-hr).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hr.toFixed(1)+'" fill="var(--ok)"/>';
+  const pc=t?Math.round(m.rec/t*100):0;
+  g+='<text x="'+(X+bw/2).toFixed(1)+'" y="'+(y0-hp-hr-6).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">'+pc+'%</text>'
+   +'<text x="'+(X+bw/2).toFixed(1)+'" y="'+(y0+13)+'" text-anchor="middle" font-size="9.5" fill="var(--mut)">'+esc(prvMesRot(m.k))+'</text>'
+   +'<text x="'+(X+bw/2).toFixed(1)+'" y="'+(y0+24)+'" text-anchor="middle" font-size="9" fill="var(--mut)">R$'+prvK(t)+'</text>'});
+ return g+'</svg>'}
+function prvBarra(rot,sub,o){
+ const t=o.rec+o.perd+o.risco||1,p=x=>(x/t*100).toFixed(1)+'%';
+ return '<div class="dbi"><div class="dbt"><b>'+esc(rot)+'</b><small>'+esc(sub)+'</small></div>'
+  +'<div class="dbb">'+(o.rec>0?'<i style="width:'+p(o.rec)+';background:var(--ok)"></i>':'')
+   +(o.perd>0?'<i style="width:'+p(o.perd)+';background:var(--bad)"></i>':'')
+   +(o.risco>0?'<i style="width:'+p(o.risco)+';background:var(--warn)"></i>':'')+'</div></div>'}
+function prvLegenda(risco){
+ return '<div class="dlg"><span><i style="background:var(--ok)"></i>recuperado</span>'
+  +'<span><i style="background:var(--bad)"></i>perdido</span>'
+  +(risco?'<span><i style="background:var(--warn)"></i>ainda em risco</span>':'')+'</div>'}
+function prvDashDraw(){
+ const el=$('#prvdash'),bb=$('#prvresb');
+ if(bb)bb.hidden=!PRV.length;
+ if(!el)return;
+ if(el.hidden){el.innerHTML='';return}
+ const D=prvDados(),N=prvNums(),base=N.rec+N.perd;
+ let h='<div class="dsh">';
+ h+='<div class="dlead">'+(base>0
+  ?'De <b>'+R(base)+'</b> que chegaram ao fim, <b style="color:var(--ok)">'+R(N.rec)+'</b> foram recuperados e <b style="color:var(--bad)">'+R(N.perd)+'</b> viraram perda — <b>'+Math.round(N.rec/base*100)+'%</b> de aproveitamento.'
+    +(N.risco>0?' Ainda há <b>'+R(N.risco)+'</b> em risco na fila.':'')
+  :(N.risco>0?'Ainda não há ação concluída. Há <b>'+R(N.risco)+'</b> em risco esperando ação — os resultados aparecem aqui quando o primeiro registro for concluído.'
+    :'Nada concluído e nada em risco. Registre um produto com validade curta para o painel começar a medir.'))+'</div>';
+ if(D.meses.length){
+  h+='<div class="dh">Recuperado × perdido, mês a mês</div>'+prvGrafMes(D.meses)+prvLegenda(false)
+   +'<p class="hint" style="margin-top:5px">A altura é o valor que chegou ao fim no mês. O número em cima é quanto desse valor foi recuperado.</p>'}
+ if(D.acoes.length){
+  h+='<div class="dh">Qual ação está resolvendo</div><div class="dbr">';
+  D.acoes.forEach(a=>{const ac=PRVACAO[a.a]||[a.a],t=a.rec+a.perd;
+   h+=prvBarra(ac[0],a.n+(a.n===1?' registro · ':' registros · ')+(t>0?Math.round(a.rec/t*100)+'% recuperado':'sem conclusão ainda'),a)});
+  h+='</div>'+prvLegenda(true)}
+ if(D.lojas.length>1){
+  h+='<div class="dh">Por loja</div><table class="dtab"><tr><th>Loja</th><th>Reg.</th><th>Em risco</th><th>Recup.</th><th>Perda</th></tr>';
+  D.lojas.forEach(l=>{h+='<tr><td>'+esc(l.k)+'</td><td>'+l.n+'</td><td>'+(l.risco?R(l.risco):'—')
+   +'</td><td style="color:var(--ok)">'+(l.rec?R(l.rec):'—')+'</td><td style="color:var(--bad)">'+(l.perd?R(l.perd):'—')+'</td></tr>'});
+  h+='</table>'}
+ if(D.forns.length){
+  h+='<div class="dh">Fornecedores com mais validade curta · 90 dias</div><table class="dtab"><tr><th>Fornecedor</th><th>Ocorr.</th><th>Valor</th></tr>';
+  D.forns.forEach(f=>{h+='<tr><td>'+esc(f.f)+'</td><td>'+f.n+'</td><td>'+R(f.v)+'</td></tr>'});
+  h+='</table><p class="hint" style="margin-top:5px">É a lista para levar à negociação com compras.</p>'}
+ h+='<div class="dh">Agilidade</div><div class="gm3">'
+  +'<div><small>Tempo médio até resolver</small><b>'+(D.med?prvTmp(D.med):'—')+'</b></div>'
+  +'<div><small>Sem ação definida</small><b'+(D.semA?' style="color:var(--bad)"':'')+'>'+D.semA+'</b></div>'
+  +'<div><small>Concluídos</small><b>'+D.nfeitos+'</b></div></div>';
+ if(D.semA)h+='<p class="hint err" style="margin-top:7px">'+D.semA+(D.semA===1?' registro está':' registros estão')+' sem ação definida. Enquanto não tem ação, o valor conta como risco e não como resultado.</p>';
+ if(D.cancel)h+='<p class="hint" style="margin-top:7px">'+D.cancel+(D.cancel===1?' registro cancelado está':' registros cancelados estão')+' fora destes números.</p>';
+ el.innerHTML=h+'</div>'}
 function prvLista(){
  let L=PRVF==='fazer'?prvFazer():PRVF==='andando'?prvAndando():PRVF==='feito'?prvFeitos():PRVF==='cancel'?prvCancelados():PRVF==='aberto'?PRV.filter(prvAberto):PRV.slice();
  if(PRVL)L=L.filter(o=>(o.loja||'')===PRVL);
@@ -4211,6 +4321,10 @@ $('#prvsh').onclick=e=>{const t=e.target,c=x=>t.closest?t.closest(x):null;
  const cm=c('[data-prvcm]');if(cm){PRVCANM=cm.dataset.prvcm;prvShDraw();return}
  if(c('[data-prvcno]')){PRVCAN='';PRVCANM='';prvShDraw();return}
  const ck=c('[data-prvcok]');if(ck){prvCancela(ck.dataset.prvcok);return}};
+$('#prvres').onclick=()=>{const el=$('#prvdash');el.hidden=!el.hidden;
+ $('#prvres').textContent=el.hidden?'Ver os resultados':'Esconder os resultados';
+ prvDashDraw();
+ if(!el.hidden)try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}};
 $('#prvrel').onclick=()=>shTexto(prvTexto(),'#prvmsg');
 $('#prvcsv').onclick=()=>prvCSV();
 /* ===== parado = volta para a tela inicial com o resumo da fila ===== */
