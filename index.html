@@ -151,6 +151,7 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .prvv{text-align:right;white-space:nowrap}
 .prvv b{display:block;font-size:14px;font-weight:800}
 .prvv small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.prvet{display:inline-flex;flex-wrap:wrap;gap:5px;margin-top:3px;vertical-align:middle}
 .prvac{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:7px;font-size:10.5px;font-weight:800;letter-spacing:.3px}
 .gm3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .gm3>div{background:var(--soft);border-radius:12px;padding:9px 10px}
@@ -513,6 +514,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <div id="xnota" hidden>
     <div class="btns"><button class="btn pri" id="bxml">Carregar nota fiscal (XML)</button></div>
     <input id="fx" type="file" accept=".xml,text/xml,application/xml" multiple hidden>
+    <input id="fasc" type="file" accept="image/*" capture="environment" hidden>
   </div>
   <p id="msg" class="hint"></p>
 </section>
@@ -736,7 +738,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.03y';
+const VER='2026.12.03z';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1151,7 +1153,8 @@ function itemCard(a,pv){
   if(c&&c.it&&c.st!=='ok')h+='<div class="vc '+(c.st==='caro'?'c-bad':'c-warn')+'">Pedido: '+nfmt(c.unP)+' un × '+R(c.cuP)+(c.st==='caro'?' · nota '+(c.dc>0?'+':'')+(c.dc*100).toFixed(1).replace('.',',')+'% acima':' · nota com '+nfmt(c.unN)+' un')+'</div>';}
  if(a.vcl)h+='<div class="vc '+(a.vcl==='alta'?'c-bad':a.vcl==='baixa'?'c-ok':'n')+'">Custo no ERP '+R(a.cE)+' · nota '+R(a.custo)+' · '+(a.vcl==='igual'?'sem alteração':pvr(a))+(a.chk?' ⚠':'')+'</div>';
  else if(a.cod)h+='<div class="vc n">Custo no ERP: não informado</div>';
- if(a.s==='cad'){h+='<div class="emb"><label>Associar a um produto da Grade <input data-s="'+esc(a.key)+'" placeholder="código ou nome"></label></div>';
+ if(a.s==='cad'){h+='<div class="emb"><label>Associar a um produto da Grade <input data-s="'+esc(a.key)+'" placeholder="código ou nome"></label>'
+   +'<div class="btns" style="margin-top:6px"><button class="btn" data-asc="conf" data-ek="'+esc(a.ek||'')+'" data-ck="'+esc(a.key)+'">Ler o código de barras do produto</button></div></div>';
   const rs=SR[a.key];if(rs)h+=rs.length?rs.map(x=>'<button class="chip" style="display:block;margin:4px 0;text-align:left" data-l="'+esc(a.ek)+'#'+esc(x[1])+'">'+esc(x[1])+' · '+esc(x[2])+' · '+R(x[3])+'</button>').join(''):'<div class="hint">Nada encontrado na Grade.</div>'}
  h+='<div class="emb">'+(a.kg?'<label>Peso por unidade (g ou kg) <input data-w="'+esc(a.sk)+'" inputmode="decimal" style="width:120px" placeholder="56 ou 0,056kg" value="'+(a.wk?String(Math.round(a.wk*10000)/10).replace('.',','):'')+'"></label>':'<label>Un. por embalagem <input data-e="'+esc(a.sk)+'" inputmode="numeric" placeholder="informe" value="'+(a.fat||'')+'"></label>')+(a.nun?' <small>≈ '+String(Math.round(a.nun*10)/10).replace('.',',')+' un. na linha'+(Math.abs(a.nun-Math.round(a.nun))>0.05?' <span class="err">(não fecha número inteiro de unidades)</span>':'')+'</small>':'')+(a.nota?' <small>'+esc(a.nota)+'</small>':'')+(a.sf?' <button class="chip" data-u="'+esc(a.sk)+'#'+a.sf+'">Usar '+a.sf+' (custo igual ao do ERP)</button>':'')+(a.chk?'<div class="err">Conferir as unidades ou o reajuste: o custo unitário está '+(a.dv>0?'+':'')+(a.dv*100).toFixed(0)+'% em relação ao custo no ERP ('+R(a.cE)+').</div>':'')+'</div>';
  h+='<div class="act '+(a.s==='aj'?'err':'')+'">'+(done?'✔ Preço ajustado':ST[a.s][0])+'</div>';
@@ -2012,7 +2015,8 @@ function sheetDraw(){
  x.Q.forEach(o=>{const b=PEND[o.t];
   h+='<div class="pb '+b[2]+'"><span class="pt">'+b[1]+'</span><span class="pd">'+esc(o.d)+'</span>';
   if(o.t==='cad'&&a){
-   h+='<div class="emb"><label style="display:block">Associar a um produto da Grade<input data-s="'+esc(a.key)+'" placeholder="código ou nome" style="display:block;width:100%;margin-top:4px"></label></div>';
+   h+='<div class="emb"><label style="display:block">Associar a um produto da Grade<input data-s="'+esc(a.key)+'" placeholder="código ou nome" style="display:block;width:100%;margin-top:4px"></label>'
+    +'<div class="btns" style="margin-top:6px"><button class="btn" data-asc="conf" data-ek="'+esc(a.ek||'')+'" data-ck="'+esc(a.key)+'">Ler o código de barras do produto</button></div></div>';
    const rs=SR[a.key];
    if(rs)h+=rs.length?rs.map(y=>'<button class="chip" style="display:block;margin:4px 0;text-align:left" data-l="'+esc(a.ek)+'#'+esc(y[1])+'">'+esc(y[1])+' · '+esc(y[2])+' · '+R(y[3])+'</button>').join(''):'<div class="hint">Nada encontrado na Grade.</div>'}
   if(o.t==='emb'&&a)h+='<div class="emb">'+(a.kg
@@ -2306,10 +2310,13 @@ function dias(v){if(!v)return 999;const p=String(v).split('-');if(p.length!==3)r
 function prvFaixa(d){const f=PRVFX;return d<0?'venc':d<=f[2]?'crit':d<=f[1]?'urg':d<=f[0]?'aten':'ok'}
 function prvRisco(o){return Math.round((o.q||0)*(o.custo||0)*100)/100}
 function prvFotoOk(o){const L=o.fotos||[];return L.some(f=>f.t==='val')&&L.some(f=>f.t==='qtd')}
-function prvAberto(o){return o.st!=='feito'}
+const PRVMOT={teste:'Teste',engano:'Lançado por engano',duplicado:'Registro duplicado',nloc:'Produto não localizado'};
+function prvAberto(o){return o.st!=='feito'&&o.st!=='cancelado'}
 function prvFazer(){return PRV.filter(o=>prvAberto(o)&&!o.acao)}
 function prvAndando(){return PRV.filter(o=>prvAberto(o)&&o.acao)}
-function prvFeitos(){return PRV.filter(o=>!prvAberto(o))}
+function prvFeitos(){return PRV.filter(o=>o.st==='feito')}
+function prvCancelados(){return PRV.filter(o=>o.st==='cancelado')}
+function prvMotRot(o){return PRVMOT[o.mot]||'Cancelado'}
 function prvAlerta(){return PRV.filter(o=>prvAberto(o)&&dias(o.val)<=PRVFX[0])}
 function prvDataBR(v){const p=String(v||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'—'}
 function prvDiasRot(d){return d<0?(-d===1?'venceu ontem':'venceu há '+(-d)+' dias'):d===0?'vence hoje':d===1?'vence amanhã':'faltam '+d+' dias'}
@@ -2318,6 +2325,7 @@ function prvBadge(){const el=$('#prvn');if(!el)return;const n=prvAlerta().length
 function prvNums(){
  let risco=0,rec=0,perd=0,crit=0;
  PRV.forEach(o=>{const v=prvRisco(o);
+  if(o.st==='cancelado')return;
   if(prvAberto(o)){risco+=v;if(dias(o.val)<=PRVFX[2])crit++}
   else if(o.res==='perdido')perd+=v;else rec+=v});
  const base=rec+perd;
@@ -2371,7 +2379,7 @@ async function fotoComprime(f,max,q){
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
  return await new Promise(ok=>c.toBlob(b=>ok(b),'image/jpeg',q||0.72))}
 const PRVFOTO={val:'Data de validade',qtd:'Quantidade',ex:'Outra foto'};
-let PRVURL={},PRVTIPO='val';
+let PRVURL={},PRVTIPO='val',PRVCAN='',PRVCANM='',PRVIG=LS.get('prvig',[]);
 function prvFotoK(id,t,n){return 'prv|'+id+'|'+t+(n?'|'+n:'')}
 function prvUrlLimpa(){Object.keys(PRVURL).forEach(k=>{try{URL.revokeObjectURL(PRVURL[k])}catch(e){}});PRVURL={}}
 async function prvFotosCarrega(o){
@@ -2472,6 +2480,7 @@ function prvDraw(){
   :'<p class="hint">Nada registrado ainda. Leia o código de um produto com validade curta e o app passa a cobrar a ação.</p>';
  const f=$('#prvfil');
  if(f)f.innerHTML=[['aberto','Em aberto',PRV.filter(prvAberto).length],['fazer','A resolver',prvFazer().length],['andando','Em andamento',prvAndando().length],['feito','Concluídos',prvFeitos().length]]
+  .concat(prvCancelados().length?[['cancel','Cancelados',prvCancelados().length]]:[])
   .map(x=>'<button class="chip'+(PRVF===x[0]?' on':'')+'" data-prvf="'+x[0]+'">'+x[1]+(x[2]?' <b>'+x[2]+'</b>':'')+'</button>').join('');
  const fl=$('#prvfl'),LJ=prvLojas();
  if(fl){fl.hidden=LJ.length<2;
@@ -2483,7 +2492,7 @@ function prvDraw(){
   :'<p class="hint" style="margin-top:9px">'+(PRV.length?(PRVF==='aberto'?'✓ Nada em aberto. Tudo que foi registrado já teve destino.':'Nada neste filtro.'):'')+'</p>';
  const b=$('#prvbtn');if(b)b.hidden=!PRV.length}
 function prvLista(){
- let L=PRVF==='fazer'?prvFazer():PRVF==='andando'?prvAndando():PRVF==='feito'?prvFeitos():PRVF==='aberto'?PRV.filter(prvAberto):PRV.slice();
+ let L=PRVF==='fazer'?prvFazer():PRVF==='andando'?prvAndando():PRVF==='feito'?prvFeitos():PRVF==='cancel'?prvCancelados():PRVF==='aberto'?PRV.filter(prvAberto):PRV.slice();
  if(PRVL)L=L.filter(o=>(o.loja||'')===PRVL);
  return L.sort((a,b)=>{
   const fa=prvAberto(a),fb=prvAberto(b);
@@ -2491,6 +2500,7 @@ function prvLista(){
   if(fa)return dias(a.val)-dias(b.val);
   return (b.fts||b.ts)-(a.fts||a.ts)})}
 function prvLojas(){const s=new Set();PRV.forEach(o=>{if(o.loja)s.add(o.loja)});return [...s].sort((a,b)=>a.localeCompare(b))}
+function prvCancEt(o){return o.st==='cancelado'?'<span class="lj out">'+esc(prvMotRot(o))+'</span>':''}
 function prvLojaEt(o){
  const l=o.loja||'sem loja',fora=o.loja&&LOJA&&o.loja!==LOJA;
  if(o.acao==='transf'&&o.dest)return '<span class="lj'+(fora?' out':'')+'">'+esc(l)+' <b>\u2192</b> '+esc(o.dest)+'</span>';
@@ -2500,7 +2510,7 @@ function prvLinha(o){
  return '<button class="prvr'+(ab&&(fx==='crit'||fx==='venc')?' crit':ab&&fx==='urg'?' urg':'')+'" data-prv="'+esc(o.id)+'">'
   +'<span class="prvd'+(ab?' '+fx:'')+'"><b>'+(d<0?'venc':d)+'</b><small>'+(d<0?prvDataBR(o.val).slice(0,5):d===1?'DIA':'DIAS')+'</small></span>'
   +'<span class="prvn2"><b>'+esc(o.desc)+'</b><small>'+nfmt(o.q||0)+' un · validade '+prvDataBR(o.val)+'</small>'
-  +'<span class="prvac">'+prvLojaEt(o)+'</span>'
+  +'<span class="prvet">'+prvLojaEt(o)+prvCancEt(o)+'</span>'
   +(rs?'<span class="prvac badge '+rs[1]+'">'+rs[0]+'</span>':ac?'<span class="prvac badge '+ac[1]+'">'+ac[0]+'</span>':'')
   +(prvFotoOk(o)?'<span class="prvac badge c-ok">📷 comprovado</span>':'')+'</span>'
   +'<span class="prvv"><b>'+R(prvRisco(o))+'</b><small>'+(ab?'em risco':rs&&o.res==='perdido'?'perdido':'recuperado')+'</small></span></button>'}
@@ -2538,12 +2548,20 @@ function prvShDraw(){
   +'<div><small>'+(ab?'Em risco':'Valor')+'</small><b>'+R(risco)+'</b></div></div>';
  h+='<p class="hint'+(ab&&(fx==='crit'||fx==='venc')?' err':'')+'" style="margin-top:8px">'+prvDiasRot(d)
   +(o.custo?' · custo '+R(o.custo):'')+(o.pv?' · venda '+R(o.pv):'')+(o.forn?' · '+esc(o.forn):'')+'</p>';
+ if(o.st==='cancelado'){
+  h+='<div class="shsec">REGISTRO CANCELADO</div>'
+   +'<p class="hint"><span class="badge c-warn">'+esc(prvMotRot(o))+'</span>'+(o.cts?'<br>em '+hora(o.cts):'')+(o.por?' · '+esc(o.por):'')+'</p>'
+   +'<p class="hint">Saiu da fila, do alerta e dos indicadores. O registro continua guardado, com o motivo, para o histórico não ter buraco.</p>'
+   +((o.fotos&&o.fotos.length)?prvFotosHTML(o):'')
+   +'<div class="btns" style="margin-top:7px"><button class="btn" data-prvre="'+esc(o.id)+'">Reabrir</button></div>';
+  el.innerHTML=h;el.hidden=false;bg.hidden=false;document.body.style.overflow='hidden';return}
  if(!ab){
   const rs=PRVRES[o.res]||['Concluído','c-ok'];
   h+='<div class="shsec">RESULTADO</div><p class="hint"><span class="badge '+rs[1]+'">'+rs[0]+'</span> '
    +(o.obs?esc(o.obs):'')+(o.fts?'<br>em '+hora(o.fts):'')+'</p>'
    +((o.fotos&&o.fotos.length)?prvFotosHTML(o):'')
-   +'<div class="btns" style="margin-top:7px"><button class="btn" data-prvre="'+esc(o.id)+'">Reabrir</button><button class="btn" data-prvdel="'+esc(o.id)+'">Excluir registro</button></div>';
+   +'<div class="btns" style="margin-top:7px"><button class="btn" data-prvre="'+esc(o.id)+'">Reabrir</button></div>'
+   +'<p class="hint">Registro concluído não pode ser cancelado: ele já virou número. Se foi engano, reabra primeiro.</p>';
   el.innerHTML=h;el.hidden=false;bg.hidden=false;document.body.style.overflow='hidden';return}
  if(!o.acao){
   h+='<div class="shsec">O QUE FAZER COM ESTE PRODUTO</div>'
@@ -2552,7 +2570,7 @@ function prvShDraw(){
    +'<div class="btns" style="margin-top:7px"><button class="btn" data-prva="transf|'+esc(o.id)+'">Transferir para outra loja</button>'
    +'<button class="btn" data-prva="baixa|'+esc(o.id)+'">Retirar de circulação</button></div>'
    +'<p class="hint">Rebaixa e troca recuperam valor. A retirada é a perda que o módulo existe para evitar.</p>'
-   +prvFotosHTML(o);
+   +prvFotosHTML(o)+prvCancHTML(o);
  }else{
   const ac=PRVACAO[o.acao];
   h+='<div class="shsec">AÇÃO ESCOLHIDA</div><p class="hint"><span class="badge '+ac[1]+'">'+ac[0]+'</span></p>';
@@ -2583,9 +2601,25 @@ function prvShDraw(){
   else if(o.acao==='troca')h+='<button class="btn pri" data-prvfim="trocado|'+esc(o.id)+'">Fornecedor trocou</button><button class="btn" data-prvfim="perdido|'+esc(o.id)+'">Não trocou, virou perda</button>';
   else if(o.acao==='transf')h+='<button class="btn pri" data-prvfim="transferido|'+esc(o.id)+'">Transferência feita</button><button class="btn" data-prvfim="perdido|'+esc(o.id)+'">Não deu certo</button>';
   else h+='<button class="btn pri" data-prvfim="perdido|'+esc(o.id)+'">Confirmar a baixa</button>';
-  h+='</div><div class="btns" style="margin-top:7px"><button class="btn" data-prvv="'+esc(o.id)+'">Trocar a ação</button><button class="btn" data-prvdel="'+esc(o.id)+'">Excluir registro</button></div>'}
+  h+='</div><div class="btns" style="margin-top:7px"><button class="btn" data-prvv="'+esc(o.id)+'">Trocar a ação</button></div>'+prvCancHTML(o)}
  el.innerHTML=h;el.hidden=false;bg.hidden=false;document.body.style.overflow='hidden'}
 /* --- as quatro ações --- */
+function prvCancHTML(o){
+ if(PRVCAN!==o.id)return '<div class="btns" style="margin-top:7px"><button class="btn" data-prvcan="'+esc(o.id)+'">Cancelar registro</button></div>';
+ return '<div class="shsec">POR QUE CANCELAR</div>'
+  +'<div class="seg">'+Object.keys(PRVMOT).map(k=>'<button class="chip'+(PRVCANM===k?' on':'')+'" data-prvcm="'+k+'">'+esc(PRVMOT[k])+'</button>').join('')+'</div>'
+  +'<p class="hint">O registro sai da fila e dos indicadores, mas continua guardado com o motivo e a hora. Nada desaparece do histórico.</p>'
+  +'<div class="btns" style="margin-top:7px"><button class="btn pri" data-prvcok="'+esc(o.id)+'">Confirmar o cancelamento</button>'
+  +'<button class="btn" data-prvcno="1">Voltar</button></div>'}
+function prvCancela(id){
+ const o=PRV.find(x=>x.id===id);if(!o)return;
+ if(!PRVCANM){prvShMsg('Escolha o motivo do cancelamento.');return}
+ if(o.st==='feito'){prvShMsg('Registro concluído não pode ser cancelado. Reabra primeiro.');return}
+ o.st='cancelado';o.mot=PRVCANM;o.cts=Date.now();o.por=APAR||'';o.nuvem=false;
+ const l=LIB.find(x=>x.ch==='rb|'+o.id);if(l&&l.st!=='feito')libTira(l.id);
+ PRVCAN='';PRVCANM='';
+ prvSalva();prvFecha();prvDraw();
+ prvMsg('<b>'+esc(o.desc)+'</b> cancelado: '+esc(PRVMOT[o.mot]||'')+'. Está em <b>Cancelados</b>, fora da fila e dos indicadores.')}
 function prvAcao(id,a){
  const o=PRV.find(x=>x.id===id);if(!o)return;
  o.acao=a;o.ats=Date.now();
@@ -2661,6 +2695,7 @@ async function prvEnvia(o){
    quantidade:o.q||0,validade:o.val||null,custo:o.custo||0,preco:o.pv||0,
    acao:o.acao||null,preco_novo:o.pvn||null,fornecedor:o.forn||null,destino:o.dest||null,
    situacao:o.st||'aberto',resultado:o.res||null,concluido_em:o.fts?iso(o.fts):null,
+   motivo:o.mot||null,cancelado_em:o.cts?iso(o.cts):null,
    fotos:(o.fotos||[]).filter(f=>f.path).map(f=>({t:f.t,path:f.path}))}]});
  o.nuvem=true;LS.set('prv',PRV);return true}
 async function prvSync(silencioso){
@@ -2672,11 +2707,13 @@ async function prvSync(silencioso){
    const o={id:r.id,ts:new Date(r.criado_em).getTime()||Date.now(),loja:r.loja||'',cod:r.cod_interno||'',ean:r.ean||'',
     desc:r.descricao||'',q:+r.quantidade||0,val:r.validade||'',custo:+r.custo||0,pv:+r.preco||0,
     acao:r.acao||'',pvn:+r.preco_novo||0,forn:r.fornecedor||'',dest:r.destino||'',
-    st:r.situacao||'aberto',res:r.resultado||'',fts:r.concluido_em?new Date(r.concluido_em).getTime():0,nuvem:true};
-   if(j<0)PRV.push(o);
+    st:r.situacao||'aberto',res:r.resultado||'',fts:r.concluido_em?new Date(r.concluido_em).getTime():0,
+    mot:r.motivo||'',cts:r.cancelado_em?new Date(r.cancelado_em).getTime():0,nuvem:true};
+   if(j<0){if(PRVIG.indexOf(o.id)<0)PRV.push(o)}
    else{const a=PRV[j];
-    // concluído vence aberto; entre iguais, o mais recente
-    if((o.st==='feito'&&a.st!=='feito')||((o.fts||o.ts)>(a.fts||a.ts)))PRV[j]=o}});
+    // concluído e cancelado vencem aberto; entre iguais, o mais recente
+    const peso=x=>x.st==='feito'?2:x.st==='cancelado'?1:0;
+    if(peso(o)>peso(a)||(peso(o)===peso(a)&&(o.fts||o.cts||o.ts)>(a.fts||a.cts||a.ts)))PRV[j]=o}});
   LS.set('prv',PRV)}
  catch(e){}
  for(const o of PRV.filter(x=>!x.nuvem)){try{await prvEnvia(o)}catch(e){}}
@@ -3660,7 +3697,8 @@ function pdCartao(it,i){
    h+='<div class="vc '+(d==null?'n':d>0.001?'c-bad':d<-0.001?'c-ok':'n')+'">'+(cuN>0?'':'<button class="chip" data-pult="'+i+'#'+hi.ult.cu.toFixed(4)+'" style="float:right;margin-left:8px">repetir '+R(hi.ult.cu)+'</button>')+'Última compra '+R(hi.ult.cu)+' há '+hi.dias+(hi.dias===1?' dia':' dias')
     +(hi.ult.loja?' · '+esc(hi.ult.loja):'')+(d!=null?' · agora '+dpc(d):'')
     +'<br><small style="color:var(--mut)">repõe '+nfmt(Math.round(hi.volMed*10)/10)+' un por entrega · '+hi.n+(hi.n===1?' compra':' compras')+(hi.intervalo?' · a cada '+hi.intervalo+' dias':'')+'</small></div>'}}
- if(PBQ[i]!=null)h+='<div class="pbusca"><input class="pbi" data-pb="'+i+'" value="'+esc(PBQ[i]||'')+'" placeholder="nome ou código do produto" autocomplete="off" enterkeyhint="search" inputmode="search"></div>';
+ if(PBQ[i]!=null)h+='<div class="pbusca"><input class="pbi" data-pb="'+i+'" value="'+esc(PBQ[i]||'')+'" placeholder="nome ou código do produto" autocomplete="off" enterkeyhint="search" inputmode="search"></div>'
+  +'<div class="btns" style="margin-top:6px"><button class="btn" data-asc="ped" data-pi="'+i+'">Ler o código de barras do produto</button></div>';
  h+='<label class="pbon'+(it.bon?' on':'')+'"><input type="checkbox" data-pbon="'+i+'"'+(it.bon?' checked':'')+'><span>Troca / bonificação<small>'+(it.bon?'não entra no total; na chegada o app confere se veio sem custo':'combinado com o fornecedor para vir bonificado na nota')+'</small></span></label>';
  h+='<div class="btns"><button class="btn pri" data-pok2="'+i+'">Concluir item</button></div>';
  return h+'</div>'}
@@ -4168,11 +4206,11 @@ $('#prvsh').onclick=e=>{const t=e.target,c=x=>t.closest?t.closest(x):null;
   if(o){if(o.acao==='rebaixa'){const l=LIB.find(x=>x.ch==='rb|'+o.id);if(l)libTira(l.id)}
    o.acao='';o.pvn=0;prvSalva();prvDraw();prvShDraw()}return}
  const re=c('[data-prvre]');if(re){const o=PRV.find(x=>x.id===re.dataset.prvre);
-  if(o){o.st='aberto';o.res='';o.fts=0;prvSalva();prvDraw();prvShDraw()}return}
- const dl=c('[data-prvdel]');if(dl){const id=dl.dataset.prvdel,o=PRV.find(x=>x.id===id);
-  if(o&&confirm('Excluir o registro de “'+o.desc+'”? Isso sai também dos indicadores.')){
-   const l=LIB.find(x=>x.ch==='rb|'+id);if(l)libTira(l.id);
-   PRV=PRV.filter(x=>x.id!==id);prvSalva();prvFecha();prvDraw()}return}};
+  if(o){o.st='aberto';o.res='';o.fts=0;o.mot='';o.cts=0;o.por='';o.nuvem=false;PRVCAN='';PRVCANM='';prvSalva();prvDraw();prvShDraw()}return}
+ const cb=c('[data-prvcan]');if(cb){PRVCAN=cb.dataset.prvcan;PRVCANM='';prvShDraw();return}
+ const cm=c('[data-prvcm]');if(cm){PRVCANM=cm.dataset.prvcm;prvShDraw();return}
+ if(c('[data-prvcno]')){PRVCAN='';PRVCANM='';prvShDraw();return}
+ const ck=c('[data-prvcok]');if(ck){prvCancela(ck.dataset.prvcok);return}};
 $('#prvrel').onclick=()=>shTexto(prvTexto(),'#prvmsg');
 $('#prvcsv').onclick=()=>prvCSV();
 /* ===== parado = volta para a tela inicial com o resumo da fila ===== */
@@ -4581,7 +4619,19 @@ function tstDraw(){
  el.innerHTML='<p class="hint">Apaga lançamentos deste aparelho. A Grade, as lojas, os prazos e as embalagens não são tocados.</p>'
   +'<div class="btns"><button class="btn" id="btst1">Apagar pedidos não enviados ('+np+')</button><button class="btn" id="btst2">Apagar notas guardadas ('+NFS.length+')</button></div>'
   +'<p class="hint" style="margin-top:10px">Para começar a operação real do zero: apaga <b>todos</b> os pedidos ('+PED.length+'), as notas ('+NFS.length+') e o histórico de compras ('+ENT.length+' linhas) deste aparelho. O que já está na nuvem só some rodando a limpeza no painel do Supabase.</p>'
-  +'<div class="btns"><button class="btn" id="btst3">Começar do zero neste aparelho</button></div><p id="tstm" class="hint"></p>';
+  +'<div class="btns"><button class="btn" id="btst3">Começar do zero neste aparelho</button></div>'
+  +(prvCancelados().filter(o=>o.mot==='teste').length
+    ?'<p class="hint" style="margin-top:10px">Validade: há <b>'+prvCancelados().filter(o=>o.mot==='teste').length+'</b> registro(s) cancelado(s) como teste. Pode sumir com eles da lista deste aparelho — no banco o registro continua, com o motivo, porque é isso que impede alguém apagar uma perda de verdade.</p>'
+     +'<div class="btns"><button class="btn" id="btst4">Tirar os cancelados como teste desta lista</button></div>':'')
+  +'<p id="tstm" class="hint"></p>';
+ setTimeout(()=>{const b4=$('#btst4');if(b4)b4.onclick=()=>{
+  const L=prvCancelados().filter(o=>o.mot==='teste');if(!L.length)return;
+  if(!confirm('Tirar '+L.length+' registro(s) de teste da lista deste aparelho? No banco eles continuam, marcados como cancelados.'))return;
+  const ids=L.map(o=>o.id);
+  PRVIG=PRVIG.concat(ids).slice(-300);LS.set('prvig',PRVIG);
+  PRV=PRV.filter(o=>ids.indexOf(o.id)<0);prvSalva();
+  try{prvDraw()}catch(e){}
+  tstDraw();const m=$('#tstm');if(m)m.innerHTML='✓ '+ids.length+' registro(s) de teste fora da lista deste aparelho.'}},0);
  setTimeout(()=>{const b3=$('#btst3');if(b3)b3.onclick=()=>{
   if(!confirm('Apagar todos os pedidos, notas e o histórico de compras deste aparelho? A Grade e as configurações continuam.'))return;
   PED=[];LS.set('pedidos',PED);PDET='';
@@ -4661,6 +4711,43 @@ $('#xfcard').onclick=e=>{const b=e.target.closest?e.target.closest('[data-xfs],[
  if(b.dataset.xfz!=null)XFIL={loja:'',forn:'',st:'nf'};else XFIL.st=b.dataset.xfs;
  LS.set('xfil',XFIL);xfcardDraw();xpainelDraw()};
 $('#xfe').onclick=()=>aba('home');
+/* ===== leitor de codigo de barras nos campos de associacao (pedido e nota) ===== */
+async function eanDeFoto(f){
+ const im=await carregaImg(f);let txt=null;
+ if(window.BarcodeDetector){try{const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','itf','code_39']}),r=await bd.detect(await createImageBitmap(im));if(r.length)txt=r[0].rawValue}catch(e){}}
+ if(!txt){const Z=await carregaZX();for(const mx of [1600,1000]){txt=zxDecode(imgData(im,mx),Z,FMP);if(txt)break}}
+ return txt?String(txt).replace(/\D/g,''):''}
+function ascNaGrade(d){for(const c of cands({cT:d,cE:d})){if(idx.has(c))return idx.get(c)}return null}
+let ASC=null;
+document.addEventListener('click',e=>{
+ const b=e.target.closest?e.target.closest('[data-asc]'):null;if(!b)return;
+ e.preventDefault();
+ ASC={tipo:b.dataset.asc,i:b.dataset.pi,ek:b.dataset.ek,ck:b.dataset.ck};
+ const f=$('#fasc');if(f){f.value='';f.click()}});
+$('#fasc').onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];e.target.value='';
+ const A=ASC;ASC=null;if(!f||!A)return;
+ const diz=(t,err)=>{if(A.tipo==='ped')pmsg(t,err?1:0);else{const m=$('#msg');if(m){m.className=err?'hint err':'hint';m.innerHTML=t}}};
+ diz('Lendo o código…');
+ let d='';
+ try{d=await eanDeFoto(f)}catch(x){diz('Não foi possível ler ('+esc(x.message)+').',1);return}
+ if(!d){diz('Não consegui ler o código. Aproxime, firme o celular e melhore a luz.',1);return}
+ const r=ascNaGrade(d);
+ if(A.tipo==='ped'){
+  const i=+A.i,it=PD.itens[i];if(!it)return;
+  if(r){it.cod=r[1];it.conf=true;it.via='leitor';PEDAS[H(it.desc)]=r[1];LS.set('pedas',PEDAS);
+   dicGrava(PD.cnpj||'',it);dicSalva();
+   delete PBQ[i];PRS=[];PSEL=0;
+   const pr=$('#pres');if(pr){pr.innerHTML='';try{presFlut()}catch(x){}}
+   pdsalva();pddraw();pmsg('Associado pelo código de barras: <b>'+esc(r[2])+'</b>');return}
+  PBQ[i]=d;pddraw();try{itemBusca(i)}catch(x){}
+  pmsg('Código <b>'+esc(d)+'</b> não está na Grade. Procure pelo nome ou publique a Grade atualizada.',1);return}
+ if(A.tipo==='conf'){
+  if(r&&A.ek){LINK[A.ek]=r[1];LKTS[A.ek]=Date.now();LS.set('link',LINK);LS.set('lkts',LKTS);
+   if(logado())embSync(true);SR={};params();draw();
+   diz('Associado pelo código de barras: <b>'+esc(r[2])+'</b>');return}
+  if(A.ck){SR[A.ck]=busca(d);draw()}
+  diz('Código <b>'+esc(d)+'</b> não está na Grade. Procure pelo nome ou publique a Grade atualizada.',1)}};
 /* ===== Limpar: devolve a tela ao zero, com o mesmo gesto em todos os modulos ===== */
 function lmpVal(id){const e=$(id);return e?String(e.value||'').trim():''}
 function lmpTem(k){
