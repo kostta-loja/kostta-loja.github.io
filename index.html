@@ -824,7 +824,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.07ah';
+const VER='2026.12.08ai';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4244,12 +4244,12 @@ function hmTextoCompras(){
  return L.join('\n')}
 /* ===== histórico de cotações e compras do hortifruti ===== */
 let HCOT=LS.get('hcot',[]),HCOM=LS.get('hcom',[]);
-function hojeISO(d){const x=d?new Date(d):new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function diaISO(d){const x=d?new Date(d):new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function hcotSalva(){if(HCOT.length>6000)HCOT=HCOT.slice(-6000);LS.set('hcot',HCOT)}
 function hcomSalva(){if(HCOM.length>3000)HCOM=HCOM.slice(-3000);LS.set('hcom',HCOM)}
 /* grava a cotação lida: uma linha por dia, fornecedor e produto */
 function hcotGrava(nomeForn,itens){
- const d=hojeISO();let n=0;
+ const d=diaISO();let n=0;
  Object.keys(itens||{}).forEach(cod=>{
   const it=itens[cod],id=d+'|'+nomeForn+'|'+cod;
   const j=HCOT.findIndex(x=>x.id===id);
@@ -4258,7 +4258,7 @@ function hcotGrava(nomeForn,itens){
  hcotSalva();if(logado())hcotSync(true);
  return n}
 function hcomGrava(F,ref){
- const d=hojeISO();let n=0;
+ const d=diaISO();let n=0;
  (F||[]).forEach(g=>g.itens.forEach(it=>{
   const id=d+'|'+g.f.nome+'|'+it.cod;
   const o={id:id,data:d,forn:g.f.nome,cod:it.cod,desc:it.desc,un:it.un,q:it.q,
@@ -4270,7 +4270,7 @@ function hcomGrava(F,ref){
  return n}
 /* o que o histórico diz sobre um produto */
 function hortiHist(cod,dias){
- const lim=hojeISO(Date.now()-(dias||60)*864e5),hoje=hojeISO();
+ const lim=diaISO(Date.now()-(dias||60)*864e5),hoje=diaISO();
  const L=HCOT.filter(x=>x.cod===cod&&x.pc>0&&x.data>=lim);
  const ant=L.filter(x=>x.data<hoje);
  if(!ant.length)return null;
@@ -4290,7 +4290,7 @@ function hortiSinal(cod,pcHoje,dias){
 async function hcotSync(silencioso){
  if(!logado())return;
  try{
-  const lim=hojeISO(Date.now()-90*864e5);
+  const lim=diaISO(Date.now()-90*864e5);
   const L=await (await sb('/rest/v1/horti_cotacoes?select=*&data=gte.'+lim+'&order=data.desc&limit=5000')).json();
   if(Array.isArray(L)){const vis=new Set(HCOT.map(x=>x.id));
    L.forEach(r=>{if(vis.has(r.id))return;
@@ -4303,11 +4303,11 @@ async function hcotSync(silencioso){
    body:pend.map(o=>({id:o.id,data:o.data,fornecedor:o.forn,cod:o.cod,descricao:o.desc,
     unidade:o.un,preco:o.pc,loja:o.loja||null}))});
   pend.forEach(o=>o.nuvem=true);hcotSalva()}catch(e){}}
- if(!silencioso)try{hmDraw()}catch(e){}}
+ if(!silencioso)try{hmapaDraw()}catch(e){}}
 async function hcomSync(silencioso){
  if(!logado())return;
  try{
-  const lim=hojeISO(Date.now()-180*864e5);
+  const lim=diaISO(Date.now()-180*864e5);
   const L=await (await sb('/rest/v1/horti_compras?select=*&data=gte.'+lim+'&order=data.desc&limit=3000')).json();
   if(Array.isArray(L)){const vis=new Set(HCOM.map(x=>x.id));
    L.forEach(r=>{if(vis.has(r.id))return;
@@ -4322,7 +4322,7 @@ async function hcomSync(silencioso){
     quantidade:o.q,preco:o.pc,embalagem:o.uc||null,caixas:o.cx||0,fator:o.fator||1,
     total:o.v,lojas:o.lojas||{},ref:o.ref||null}))});
   pend.forEach(o=>o.nuvem=true);hcomSalva()}catch(e){}}
- if(!silencioso)try{hmDraw()}catch(e){}}
+ if(!silencioso)try{hmapaDraw()}catch(e){}}
 async function hembSync(silencioso){
  if(!logado())return;
  try{
@@ -4339,7 +4339,7 @@ async function hembSync(silencioso){
    body:pend.map(k=>({id:k,fornecedor:HEMB[k].forn||'',cod:HEMB[k].cod,unidade:HEMB[k].un,
     fator:HEMB[k].fator,loja:LOJA||null,ts:new Date(HEMB[k].ts||Date.now()).toISOString()}))});
   pend.forEach(k=>HEMB[k].nuvem=true);LS.set('hemb',HEMB)}catch(e){}}
- if(!silencioso)try{hmDraw()}catch(e){}}
+ if(!silencioso)try{hmapaDraw()}catch(e){}}
 /* --- tela do mapa de cotação --- */
 const HMPASSOS=[['nec','1 · Necessidade'],['cot','2 · Cotações'],['map','3 · Comparar'],['fra','4 · Fracionar'],['msg','5 · Compras']];
 function hmMsg(t,e){const m=$('#hmmsg');if(m){m.className=e?'hint err':'hint';m.innerHTML=t||''}}
@@ -4351,7 +4351,7 @@ function phnavDraw(){
 function hmDrawPassos(){
  const el=$('#hmpass');if(!el)return;
  el.innerHTML=HMPASSOS.map(x=>'<button class="chip'+(HMP===x[0]?' on':'')+'" data-hmp="'+x[0]+'">'+x[1]+'</button>').join('')}
-function hmDraw(){
+function hmapaDraw(){
  phnavDraw();
  const el=$('#hmcorpo');if(!el)return;
  if(!PHMAPA){el.innerHTML='';return}
@@ -4492,7 +4492,7 @@ function psetAplica(){
  mostra('#pdados',!aco);
  PD.setor=PSET;
  psetorDraw();pdsalva();pddraw();
- if(horti){phDraw();hmDraw()}}
+ if(horti){phDraw();hmapaDraw()}}
 function phMsg(t,e){pmsg(t,e)}
 function phDraw(){
  const el=$('#phres');if(!el)return;
@@ -5426,19 +5426,19 @@ $('#phnav').onclick=e=>{const b=e.target.closest?e.target.closest('[data-phnav]'
  PHMAPA=b.dataset.phnav==='map';
  const p=$('#ph-pedido'),m=$('#ph-mapa');
  if(p)p.hidden=PHMAPA;if(m)m.hidden=!PHMAPA;
- presLimpa();hmDraw();pmsg('')};
+ presLimpa();hmapaDraw();pmsg('')};
 $('#hmpass').onclick=e=>{const b=e.target.closest?e.target.closest('[data-hmp]'):null;if(!b)return;
- HMP=b.dataset.hmp;presLimpa();hmDraw();hmMsg('')};
+ HMP=b.dataset.hmp;presLimpa();hmapaDraw();hmMsg('')};
 $('#hmcorpo').onclick=e=>{
  const c=x=>e.target.closest?e.target.closest(x):null;
  if(c('#hmsinc')){hmMsg('Buscando os pedidos das lojas…');
-  (async()=>{try{await pdBaixa()}catch(x){}hmDraw();
+  (async()=>{try{await pdBaixa()}catch(x){}hmapaDraw();
    const n=hmNecessidade().length;
    hmMsg(n?'<b>'+n+'</b> '+(n===1?'produto na necessidade':'produtos na necessidade')+' · '+hmPedidosHorti().length+' pedido(s) de hortifruti aberto(s).'
     :'Nenhum pedido de hortifruti aberto nas lojas.',!n)})();return}
  if(c('#hmadd')){const b=$('#hmaddbx');if(b){b.hidden=!b.hidden;
   if(!b.hidden)setTimeout(()=>{const q=$('#hmq');if(q)q.focus()},60);else{HMQ='';presLimpa()}}return}
- if(c('#hmmanx')){HM.manual=[];hmSalva();hmDraw();hmMsg('Itens acrescentados na mão foram tirados.');return}
+ if(c('#hmmanx')){HM.manual=[];hmSalva();hmapaDraw();hmMsg('Itens acrescentados na mão foram tirados.');return}
  if(c('#hmnovof')){const b=$('#hmnf');if(b){b.hidden=!b.hidden;
   if(!b.hidden)setTimeout(()=>{const n=$('#hmfn');if(n)n.focus()},60)}return}
  if(c('#hmfpdf')){PHPDFALVO='mapa';const f=$('#phfp');if(f){f.value='';f.click()}return}
@@ -5449,27 +5449,27 @@ $('#hmcorpo').onclick=e=>{
   if(!txt){hmMsg('Cole a cotação dele.',1);return}
   if(!hortiIdx().length){hmMsg('A Grade carregada não tem produtos com o prefixo <b>H</b>.',1);return}
   const f=hmFornAdd(nome,txt);
-  HMP=HM.forns.length>1?'map':'cot';hmDraw();
+  HMP=HM.forns.length>1?'map':'cot';hmapaDraw();
   hmMsg('<b>'+esc(nome)+'</b>: '+f.n+' de '+f.lidas+' linhas casaram com a Grade.'+(f.n?'':' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
   return}
  if(c('#hmzera')){if(!confirm('Limpar as cotações de todos os fornecedores?'))return;
-  HM.forns=[];HM.escolhas={};HM.cxs={};hmSalva();hmDraw();hmMsg('Cotações limpas.');return}
- if(c('#hmirpend')){HMP='cot';presLimpa();hmDraw();
+  HM.forns=[];HM.escolhas={};HM.cxs={};hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
+ if(c('#hmirpend')){HMP='cot';presLimpa();hmapaDraw();
   hmMsg('Confirme o peso das embalagens marcadas abaixo.');return}
- if(c('[data-hmpend]')){HMP='cot';presLimpa();hmDraw();
+ if(c('[data-hmpend]')){HMP='cot';presLimpa();hmapaDraw();
   hmMsg('Esse preço está por embalagem. Diga o que ela rende, abaixo, e ele entra na comparação.');return}
  const fx=c('[data-hmfx]');
  if(fx){const f=HM.forns.find(x=>x.id===fx.dataset.hmfx);
   if(f&&confirm('Tirar a cotação de '+f.nome+'?')){HM.forns=HM.forns.filter(x=>x.id!==f.id);
    Object.keys(HM.escolhas).forEach(k=>{if(HM.escolhas[k]===f.id)delete HM.escolhas[k]});
-   hmSalva();hmDraw();hmMsg('Cotação de '+esc(f.nome)+' removida.')}return}
+   hmSalva();hmapaDraw();hmMsg('Cotação de '+esc(f.nome)+' removida.')}return}
  const ec=c('[data-hmesc]');
  if(ec){const p=String(ec.dataset.hmesc).split('|');
-  HM.escolhas[p[0]]=p[1];hmSalva();hmDraw();return}
+  HM.escolhas[p[0]]=p[1];hmSalva();hmapaDraw();return}
  const fo=c('[data-hmfora]');
  if(fo){const k=fo.dataset.hmfora;
   if(HM.fora[k])delete HM.fora[k];else HM.fora[k]=1;
-  hmSalva();hmDraw();return}
+  hmSalva();hmapaDraw();return}
  const tx=c('[data-hmtx]');
  if(tx){const g=hmFraciona().find(x=>x.f.id===tx.dataset.hmtx);
   if(g)shTexto(hmTextoForn(g),'#hmmsg');return}
@@ -5493,7 +5493,7 @@ $('#hmcorpo').onchange=e=>{const t=e.target;
   if(!(v>0)){hmMsg('Informe quanto rende 1 '+esc(H(p[2]).toLowerCase())+'.',1);return}
   hembSet(f.nome,p[1],p[2],v);
   const resta=hmPend().length;
-  hmDraw();
+  hmapaDraw();
   hmMsg(resta?'Falta'+(resta===1?'':'m')+' <b>'+resta+'</b> embalagem'+(resta===1?'':'ns')+' para confirmar.'
    :'Todas as embalagens confirmadas. O passo 3 já compara todos os fornecedores.');
   return}
@@ -5501,7 +5501,7 @@ $('#hmcorpo').onchange=e=>{const t=e.target;
   HM.cxs=HM.cxs||{};
   const v=cxSnap(num(t.value)||0);
   if(v>0)HM.cxs[t.dataset.hmcx]=v;else delete HM.cxs[t.dataset.hmcx];
-  hmSalva();hmDraw();
+  hmSalva();hmapaDraw();
   hmMsg(v>0?'Quantidade de embalagens definida à mão.':'Voltou para o cálculo do app.');
   return}};
 function hmBusca(){
@@ -5524,7 +5524,7 @@ function hmPega(cod){
  const lj=LOJA||'manual';
  HM.manual=(HM.manual||[]).concat([{cod:o.cod,desc:o.nome,un:o.un,q:n,loja:lj}]);
  hmSalva();HMQ='';const b=$('#hmq');if(b)b.value='';presLimpa();
- hmDraw();hmMsg('<b>'+esc(o.nome)+'</b> '+nfmt(n)+' '+esc(o.un)+' acrescentado para '+esc(lj)+'.')}
+ hmapaDraw();hmMsg('<b>'+esc(o.nome)+'</b> '+nfmt(n)+' '+esc(o.un)+' acrescentado para '+esc(lj)+'.')}
 /* --- eventos do hortifruti --- */
 $('#psetor').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pset]'):null;if(!b)return;
  const k=b.dataset.pset;if(k===PSET)return;
