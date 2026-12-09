@@ -1,5 +1,5 @@
 // Kostta Loja - cache para abrir mesmo sem sinal. Rede primeiro: quando houver internet, pega sempre a versão mais nova.
-const V = 'kostta-v63';
+const V = 'kostta-v65';
 const CDN = 'kostta-cdn';   // motor do leitor de código de barras e do PDF: guardado entre versões
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });

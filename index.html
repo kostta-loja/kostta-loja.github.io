@@ -181,6 +181,14 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .trfrow .sd small{color:var(--mut);font-size:11px}
 .trfrow .pq{width:74px;text-align:right;flex:none}
 .phl{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd)}
+.setoff{display:none!important}
+.phli{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
+.phli:first-child{border-top:0}
+.phln{flex:1;min-width:0}
+.phln b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phln small{color:var(--mut);font-size:11px}
+.phli .pq{width:70px;text-align:right;flex:none}
+.phli select{flex:none;max-width:84px}
 .phl:first-of-type{border-top:0}
 .phl.bad{opacity:.72}
 .phc{flex:none;padding-top:2px}
@@ -619,14 +627,15 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <div class="seg" id="phnav"></div>
     <input id="phfp" type="file" accept="application/pdf,.pdf" hidden>
     <div id="ph-pedido">
-    <p class="hint" style="margin-top:4px">A cotação do hortifruti muda todo dia. Cole a mensagem do fornecedor, leia o PDF ou monte na mão — o preço pode ficar em branco e entrar na chegada.</p>
-    <div class="btns"><button class="btn pri" id="phcot">Colar a cotação</button><button class="btn" id="phpdf">Ler PDF da cotação</button></div>
+    <label class="kl" id="lphlj">Loja que está pedindo<select id="phloja"></select></label>
     <div id="ph-cot" hidden>
       <label class="kl">Cole a mensagem do fornecedor<textarea id="phtxt" class="ta" rows="7" placeholder="Um produto por linha. Ex.:&#10;TOMATE SALADETE CX 20KG - 85,00&#10;BATATA MONALISA SC 25KG 120,00&#10;ALFACE CREPA UN 2,50"></textarea></label>
       <div class="btns"><button class="btn pri" id="phana">Analisar a cotação</button><button class="btn" id="phcan">Fechar</button></div>
     </div>
     <div id="phres"></div>
     <label class="kl fixa" id="lbh">Buscar no hortifruti<input id="pbh" autocomplete="off" placeholder="Ex.: tomate saladete"></label>
+    <div id="phitens"></div>
+    <div class="btns" id="phbtns" hidden><button class="btn pri" id="phsalva">Enviar o pedido para compras</button><button class="btn" id="phzera">Limpar a lista</button></div>
     </div>
     <div id="ph-mapa" hidden>
       <div class="seg" id="hmpass"></div>
@@ -657,7 +666,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
   <div id="plista"></div>
   <div id="phist"></div>
 </section>
-<section class="box">
+<section class="box" id="hcbox">
   <div class="row" style="margin:0"><b class="t">Histórico de compras</b><button class="chip" id="bhc">Abrir</button></div>
   <div id="hc" hidden></div>
 </section>
@@ -824,7 +833,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.08ai';
+const VER='2026.12.09ak';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4090,7 +4099,9 @@ function hmNecessidade(){
   o.lojas[loja||'(sem loja)']=Math.round(((o.lojas[loja||'(sem loja)']||0)+q)*1000)/1000;
   if(!o.desc)o.desc=desc;M.set(cod,o)};
  hmPedidosHorti().forEach(x=>{const p=x[0];
-  (p.itens||[]).forEach(it=>poe(it.cod,it.desc,it.un,p.loja,num(it.q)||0))});
+  // o que a compra já atendeu sai da consolidação: o pedido não volta duas vezes
+  (p.itens||[]).forEach(it=>poe(it.cod,it.desc,it.un,p.loja,
+   Math.max(0,Math.round(((num(it.q)||0)-(num(it.atend)||0))*1000)/1000)))});
  (HM.manual||[]).forEach(m=>poe(m.cod,m.desc,m.un,m.loja||'manual',num(m.q)||0));
  return [...M.values()].sort((a,b)=>a.desc.localeCompare(b.desc))}
 function hmLojas(){const s2=new Set();hmNecessidade().forEach(o=>Object.keys(o.lojas).forEach(l=>s2.add(l)));
@@ -4474,9 +4485,86 @@ function hmapaDraw(){
     +'<p class="hint" style="margin-top:8px">Uma mensagem só, com a compra fechada por fornecedor, a economia e o que ficou sem cotação. O rateio por loja vai na mensagem de cada fornecedor.</p>'
     +'<pre class="pv">'+esc(hmTextoCompras())+'</pre>'
     +'<div class="btns" style="margin-top:8px"><button class="btn pri" id="hmmanda">Mandar para compras</button>'
-    +'<button class="btn" id="hmcopia">Copiar</button></div>'}
+    +'<button class="btn" id="hmcopia">Copiar</button></div>';
+   h+='<div class="shsec" style="margin-top:14px">DISTRIBUIR PARA AS LOJAS</div>'
+    +'<p class="hint">A mercadoria pode chegar em lojas diferentes conforme o fornecedor. Diga onde cada entrega chegou e o app cria as transferências com o rateio pronto — a loja que recebeu fica com a parte dela, sem transferência.</p>';
+   F.forEach(g=>{
+    const fid=g.f.id,origem=(HM.rec||{})[fid]||'',feito=(HM.feitos||{})[fid];
+    const prev=origem?hmTrfPrevia(g,origem):null;
+    const nl=prev?Object.keys(prev).length:0;
+    h+='<div class="pdet" style="margin-top:8px"><b>'+esc(g.f.nome)+'</b>'
+     +'<small style="display:block;color:var(--mut)">'+g.itens.length+(g.itens.length===1?' item':' itens')+' · '+R(g.total)+'</small>'
+     +(feito?'<p class="hint r-ok" style="margin:7px 0 0">✓ Transferências geradas em '+hora(feito)+'. Acompanhe na aba Transferências.</p>'
+       :'<div class="row" style="gap:8px;align-items:center;margin-top:7px">'
+        +'<span style="white-space:nowrap">Chegou na</span>'
+        +'<select data-hmrec="'+esc(fid)+'" style="flex:1;min-width:0"><option value="">escolha a loja</option>'
+        +LOJAS.map(l=>'<option'+(origem===l?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div>'
+        +(origem?'<p class="hint" style="margin:7px 0 0">'+(nl?'Vai gerar <b>'+nl+'</b> '+(nl===1?'transferência':'transferências')+': '
+          +Object.keys(prev).sort().map(l=>esc(l)+' ('+prev[l].length+')').join(' · ')
+          :'Nada a transferir: o rateio inteiro é de '+esc(origem)+'.')+'</p>'
+         +'<div class="btns" style="margin-top:7px"><button class="btn pri" data-hmtrf="'+esc(fid)+'">'
+         +(nl?'Gerar '+nl+(nl===1?' transferência':' transferências'):'Baixar os pedidos')+'</button></div>':''))
+     +'</div>'});
+   }
  }
  el.innerHTML=h}
+/* ===== 5b · a compra fechada vira transferência =====
+   A mercadoria pode chegar em qualquer loja — compras diz em qual, no fechamento,
+   e o app cria uma transferência dessa loja para cada uma das outras, já com o
+   rateio calculado. A loja que recebeu fica com a parte dela, sem transferência. */
+function hmRateio(it){
+ if(it.caixa&&it.rat)return {un:it.uc,por:it.rat};
+ return {un:it.un,por:it.lojas||{}}}
+function hmTrfPrevia(g,origem){
+ const dest={};
+ g.itens.forEach(it=>{const r=hmRateio(it);
+  Object.keys(r.por).forEach(l=>{
+   if(LOJAS.indexOf(l)<0||l===origem||!(r.por[l]>0))return;
+   (dest[l]=dest[l]||[]).push({cod:it.cod,ean:'',desc:it.desc,q:r.por[l],un:r.un,
+    custo:Math.round((it.caixa?it.pc:it.pcRef)*100)/100})})});
+ return dest}
+/* baixa do pedido da loja: atendido some da próxima consolidação; completo, fecha */
+function hmBaixa(g){
+ const sobra={};
+ g.itens.forEach(it=>{sobra[it.cod]=Object.assign({},it.lojas||{})});
+ let fechados=0;const mexidos=[];
+ hmPedidosHorti().forEach(x=>{const p=x[0];let mexeu=false;
+  (p.itens||[]).forEach(it=>{
+   const q=sobra[it.cod];if(!q)return;
+   const falta=(num(it.q)||0)-(num(it.atend)||0),disp=q[p.loja]||0;
+   if(!(falta>0)||!(disp>0))return;
+   const usa=Math.min(falta,disp);
+   it.atend=Math.round(((num(it.atend)||0)+usa)*1000)/1000;
+   q[p.loja]=Math.round((disp-usa)*1000)/1000;mexeu=true});
+  if(!mexeu)return;
+  p.nuvem=false;mexidos.push(p);
+  if((p.itens||[]).every(it=>(num(it.atend)||0)>=(num(it.q)||0)-0.001)){p.status='recebido';fechados++}});
+ if(mexidos.length){LS.set('pedidos',PED);
+  if(logado())mexidos.forEach(p=>{try{pdEnvia(p).catch(()=>{})}catch(e){}})}
+ return fechados}
+function hmTrfGera(fid){
+ const g=hmFraciona().find(x=>x.f.id===fid);
+ if(!g){hmMsg('Fornecedor não encontrado no mapa.',1);return}
+ const origem=(HM.rec||{})[fid]||'';
+ if(!origem){hmMsg('Diga em qual loja a mercadoria desse fornecedor chegou.',1);return}
+ const dest=hmTrfPrevia(g,origem),lojas=Object.keys(dest).sort();
+ HM.feitos=HM.feitos||{};
+ if(!lojas.length){
+  const n0=hmBaixa(g);HM.feitos[fid]=Date.now();hmSalva();hmapaDraw();
+  hmMsg('Tudo o que veio de <b>'+esc(g.f.nome)+'</b> é da própria <b>'+esc(origem)
+   +'</b> — não há transferência a gerar.'+(n0?' <b>'+n0+'</b> pedido(s) de loja baixado(s).':''));return}
+ lojas.forEach(l=>TRF.push({id:trfId(),ts:Date.now(),tipo:'pedido',origem:origem,destino:l,st:'pedido',
+  itens:dest[l],nf:'',lev:'',obs:'Hortifruti · '+g.f.nome+(HM.ref?' · '+HM.ref:''),
+  div:false,divst:'',divobs:'',por:LOJA||'',ap:(typeof APAR!=='undefined'?APAR:'')||'',
+  hist:[{st:'pedido',ts:Date.now(),loja:LOJA||'',ap:(typeof APAR!=='undefined'?APAR:'')||''}],nuvem:false}));
+ trfSalva();
+ const n=hmBaixa(g);
+ HM.feitos[fid]=Date.now();hmSalva();
+ hmapaDraw();try{trfDraw()}catch(e){}
+ hmMsg('<b>'+lojas.length+'</b> '+(lojas.length===1?'transferência criada':'transferências criadas')
+  +' saindo de <b>'+esc(origem)+'</b> para '+lojas.map(esc).join(', ')+'.'
+  +(n?' <b>'+n+'</b> '+(n===1?'pedido de loja foi baixado':'pedidos de loja foram baixados')+'.':'')
+  +' Elas estão na aba <b>Transferências</b>, aguardando separação.')}
 /* --- tela do hortifruti --- */
 function psetorDraw(){
  const el=$('#psetor');if(!el)return;
@@ -4489,11 +4577,56 @@ function psetAplica(){
  mostra('#pp-acougue',aco);
  if(horti||aco){mostra('#pp-import',false);mostra('#pp-manual',false)}
  else pdModo(PMODO,true);
- mostra('#pdados',!aco);
+ mostra('#pdados',!aco&&!horti);
+ // o hortifruti tem lista própria: some com tudo que é da mercearia, sem mexer
+ // na lógica de visibilidade de cada bloco (por isso classe, não hidden)
+ ['#pedit','#plista','#ptot','#pfill','#pbtn','#pavis','#pens2','#hcbox']
+  .forEach(sel=>{const e=$(sel);if(e)e.classList.toggle('setoff',horti)});
  PD.setor=PSET;
- psetorDraw();pdsalva();pddraw();
- if(horti){phDraw();hmapaDraw()}}
+ psetorDraw();pdsalva();
+ if(horti){phLojaDraw();phItensDraw()}
+ pddraw();
+ if(horti)hmapaDraw()}
 function phMsg(t,e){pmsg(t,e)}
+/* o rascunho do hortifruti é separado do da mercearia: um setor nunca vê o outro */
+let PH=LS.get('phped',{loja:'',itens:[]});
+function phSalvaD(){LS.set('phped',PH)}
+function phLojaDraw(){
+ const el=$('#phloja');if(!el)return;
+ if(!PH.loja&&LOJA&&LOJAS.indexOf(LOJA)>=0)PH.loja=LOJA;
+ el.innerHTML='<option value="">Sem loja</option>'+LOJAS.map(l=>'<option'+(PH.loja===l?' selected':'')+'>'+esc(l)+'</option>').join('');
+ el.value=PH.loja||''}
+function phItensDraw(){
+ const el=$('#phitens');if(!el)return;
+ const b=$('#phbtns'),n=PH.itens.length;
+ if(b)b.hidden=!n;
+ if(!n){el.innerHTML='<p class="hint" style="margin-top:9px">Busque o produto pelo nome e informe a quantidade.</p>';return}
+ const sem=PH.itens.filter(x=>!(+x.q>0)).length;
+ el.innerHTML='<div class="pdet" style="margin-top:9px">'
+  +PH.itens.map((it,i)=>'<div class="phli"><div class="phln"><b>'+esc(it.desc)+'</b><small>cód. '+esc(it.cod)+'</small></div>'
+   +'<input class="pq" inputmode="decimal" data-phiq="'+i+'" value="'+(+it.q>0?esc(nfmt(it.q)):'')+'" placeholder="qtd">'
+   +'<select data-phiu="'+i+'">'+HUNS.map(u=>'<option'+(u===it.un?' selected':'')+'>'+u+'</option>').join('')+'</select>'
+   +'<button class="vx" data-phix="'+i+'">✕</button></div>').join('')
+  +'<p class="hint" style="margin:8px 0 0">'+n+(n===1?' item':' itens')
+  +(sem?' · <b class="err">'+sem+' sem quantidade</b>':' · tudo com quantidade')+'</p></div>'}
+async function phSalvar(){
+ if(!PH.itens.length){phMsg('Nenhum item para enviar.',1);return}
+ if(!PH.loja){phMsg('Escolha a loja que está pedindo.',1);const e=$('#phloja');if(e)e.focus();return}
+ const sem=PH.itens.filter(x=>!(+x.q>0));
+ if(sem.length){phMsg('<b>'+sem.length+'</b> '+(sem.length===1?'item está':'itens estão')+' sem quantidade.',1);return}
+ const p={id:pdid(),ts:Date.now(),loja:PH.loja,forn:'',setor:'horti',status:'aberto',
+  itens:PH.itens.map(it=>({cod:it.cod,ean:'',desc:it.desc,q:+it.q||0,pc:0,emb:1,cu:0,
+   un:it.un||'',conf:true,bon:false})),
+  total:0,prazo:'',nuvem:false};
+ PED.push(p);if(PED.length>200)PED=PED.slice(-200);
+ LS.set('pedidos',PED);
+ const nit=p.itens.length;
+ PH={loja:PH.loja,itens:[]};phSalvaD();
+ phItensDraw();pddraw();
+ try{window.scrollTo({top:0,behavior:'auto'})}catch(e){window.scrollTo(0,0)}
+ phMsg('✓ Pedido de <b>'+esc(p.loja)+'</b> enviado · '+nit+(nit===1?' item':' itens')
+  +'. Ele entra na próxima consolidação do mapa de compras.');
+ if(logado())pdEnvia(p).catch(()=>{})}
 function phDraw(){
  const el=$('#phres');if(!el)return;
  if(!PHCOT||!PHCOT.length){el.innerHTML='';return}
@@ -4526,20 +4659,36 @@ function phImporta(){
   add++});
  PHCOT=null;PD.setor='horti';pdsalva();phDraw();pddraw();
  phMsg('<b>'+add+'</b> '+(add===1?'item levado':'itens levados')+' para o pedido'+(jat?' · '+jat+' já estavam na lista':'')+'. Ajuste as quantidades e salve.')}
+/* Busca do hortifruti: por PALAVRA, contra a descrição da Grade.
+   Estes produtos não têm código de barras — o nome é a única chave.
+   Toda palavra digitada precisa aparecer no nome; o "H " do começo é ignorado,
+   então "batata", "H batata" e "batata doce" funcionam igual. */
+function phBusca(q){
+ const L=hortiIdx();if(!L.length)return [];
+ const nq=H(q).replace(/^H\s+/,'').trim();
+ if(!nq)return [];
+ const pal=nq.split(/\s+/).filter(Boolean);
+ const achou=L.map(o=>{
+  const n=H(o.nome);
+  if(!pal.every(w=>n.includes(w)))return null;
+  // quem começa com o que foi digitado vem primeiro, depois quem tem a palavra mais cedo
+  return {o:o,p:n.indexOf(pal[0])===0?0:1,i:n.indexOf(pal[0])}}).filter(Boolean);
+ if(achou.length)return achou.sort((a,b)=>a.p-b.p||a.i-b.i||a.o.nome.localeCompare(b.o.nome)).map(x=>x.o).slice(0,40);
+ // nada literal: aí sim tenta por aproximação, para MONALIZA achar MONALISA
+ return L.map(o=>({o:o,s:hortiScore(nq,o.nome)})).filter(x=>x.s>=0.45)
+  .sort((a,b)=>b.s-a.s).map(x=>x.o).slice(0,20)}
 function phBuscaDraw(){
  const el=$('#pres');if(!el)return;
  const q=PHQ.trim();
- if(q.length<2){presLimpa();return}
- const L=hortiIdx();
- if(!L.length){el.innerHTML='<p class="hint err" style="padding:10px 12px;margin:0">A Grade não tem produtos com o prefixo H.</p>';presFlut('#lbh');return}
- const nq=H(q);
- const uq=hortiUn(q);
- const rs=L.map(o=>({o:o,s:(H(o.nome).indexOf(nq)===0?2:H(o.nome).includes(nq)?1.5:hortiScore(q,o.nome))+(o.un===uq?0.08:0)}))
-  .filter(x=>x.s>=0.34).sort((a,b)=>b.s-a.s||a.o.nome.length-b.o.nome.length).slice(0,14);
- el.innerHTML=rs.length?rs.map(x=>'<button class="pbr" data-phg="'+esc(x.o.cod)+'"><span class="pbn">'+esc(x.o.nome)+'</span>'
-   +'<span class="pbm2">cód. '+esc(x.o.cod)+' · '+esc(x.o.un)+' · venda '+R(x.o.pv)+(x.o.custo?' · custo '+R(x.o.custo):'')+'</span>'
+ if(!q){presLimpa();return}
+ if(!hortiIdx().length){
+  el.innerHTML='<p class="hint err" style="padding:10px 12px;margin:0">A Grade carregada não tem produtos com <b>H</b> no começo da descrição. Reimporte em Mais › Grade.</p>';
+  presFlut('#lbh');return}
+ const rs=phBusca(q);
+ el.innerHTML=rs.length?rs.map(o=>'<button class="pbr" data-phg="'+esc(o.cod)+'"><span class="pbn">'+esc(o.nome)+'</span>'
+   +'<span class="pbm2">'+esc(o.un)+' · venda '+R(o.pv)+(o.custo?' · custo '+R(o.custo):'')+'</span>'
    +'<span class="pbp">+</span></button>').join('')
-  :'<p class="hint" style="padding:10px 12px;margin:0">Nada encontrado no hortifruti.</p>';
+  :'<p class="hint" style="padding:10px 12px;margin:0">Nada com esse nome no hortifruti.</p>';
  presFlut('#lbh')}
 function phPega(cod){
  const o=hortiIdx().find(x=>x.cod===cod);if(!o)return;
@@ -4548,10 +4697,10 @@ function phPega(cod){
   const x=PHCOT[PHTROCA];
   x.cod=o.cod;x.desc=o.nome;x.un=o.un;x.custo=o.custo;x.ok=true;x.usar=true;x.como='escolhido';
   PHTROCA=null;phDraw();phMsg('Produto trocado para <b>'+esc(o.nome)+'</b>.');return}
- if(PD.itens.some(it=>it.cod===o.cod)){phMsg('<b>'+esc(o.nome)+'</b> já está no pedido.',1);return}
- PD.setor='horti';
- PD.itens.push({id:pdid(),cod:o.cod,ean:'',desc:o.nome,q:'',pc:0,un:o.un,conf:true,via:'manual',setor:'horti'});
- pdsalva();pddraw();phMsg('<b>'+esc(o.nome)+'</b> entrou no pedido. Informe a quantidade.')}
+ if(PH.itens.some(it=>it.cod===o.cod)){phMsg('<b>'+esc(o.nome)+'</b> já está na lista.',1);return}
+ PH.itens.push({cod:o.cod,desc:o.nome,q:'',un:o.un});
+ phSalvaD();phItensDraw();
+ phMsg('<b>'+esc(o.nome)+'</b> entrou na lista. Informe a quantidade.')}
 let PHTROCA=null;
 function pbProcura(q){
  let rs=[];const d=/^[\d\s.\-]+$/.test(q)?q.replace(/\D/g,''):'';
@@ -4596,14 +4745,19 @@ function itemBusca(i){
 let PANC='#lbm';
 function presLimpa(){const el=$('#pres');if(!el)return;
  el.innerHTML='';el.className='';el.removeAttribute('style')}
+let PRESRT=0;
 function presFlut(anc){
  if(anc)PANC=anc;
  const el=$('#pres');if(!el)return;
  let lb=$(PANC);
  const mede=x=>{if(!x)return null;const r=x.getBoundingClientRect();return (r.width||r.height)?r:null};
  if(!mede(lb)){const alt2=$('#lbm');if(mede(alt2)){lb=alt2;PANC='#lbm'}}
- // sem conseguir medir, deixa a lista onde está: melhor fora de lugar do que sumida
- if(!lb||!mede(lb)){el.className='flut';return}
+ // o campo pode ainda não ter entrado no layout quando a lista é desenhada:
+ // nesse caso a lista ficava sem posição e cobria o próprio campo de busca.
+ // tenta de novo no quadro seguinte, uma vez só.
+ if(!lb||!mede(lb)){el.className='flut';
+  if(!PRESRT){PRESRT=1;requestAnimationFrame(()=>{PRESRT=0;try{presFlut()}catch(e){}})}
+  return}
  if(!el.innerHTML.trim()){el.className='';el.removeAttribute('style');el.style.display='';return}
  const r=lb.getBoundingClientRect();
  const vv=window.visualViewport,H=vv?vv.height:(window.innerHeight||600),top0=vv?(vv.offsetTop||0):0;
@@ -4852,17 +5006,20 @@ function pddraw(){
  ptotDraw();pdadosDraw();
  try{pdListaOculta()}catch(e){}
  const hs=$('#phist');if(!hs)return;
- if(!PED.length){hs.innerHTML='<p class="hint">Nenhum pedido salvo ainda.</p>';return}
+ if(!PED.filter(x=>(x.setor||'merc')===(PSET||'merc')).length){
+  hs.innerHTML='<p class="hint">Nenhum pedido de '+esc((HSET[PSET]||['este setor'])[0].toLowerCase())+' salvo ainda.</p>';return}
  const ST2={aberto:['Aberto','c-info'],conf:['Aguardando NF','c-warn'],nf:['NF emitida','c-info'],recebido:['Recebido','c-ok']};
- const vivos=PED.map((x,i)=>[x,i]).filter(x=>!x[0].qr);
+ // mercearia fica em mercearia e horti em horti: as listas nunca se misturam
+ const SET=PSET||'merc',doSetor=x=>((x[0].setor||'merc')===SET);
+ const vivos=PED.map((x,i)=>[x,i]).filter(x=>!x[0].qr).filter(doSetor);
  const andamento=vivos.filter(x=>(x[0].status||'aberto')!=='recebido').reverse();
  const feitos=vivos.filter(x=>x[0].status==='recebido').reverse();
- const quar=PED.map((x,i)=>[x,i]).filter(x=>x[0].qr).reverse();
+ const quar=PED.map((x,i)=>[x,i]).filter(x=>x[0].qr).filter(doSetor).reverse();
  const linha=(x,j)=>{
   const st=ST2[x.status||'aberto'],aberto2=PDET===(x.id||String(j)),O=aberto2?ocorrencias(x):[];
   let s='<div class="ped3'+(aberto2?' on':'')+(PSELON?' sel':'')+'" data-pdet="'+esc(x.id||j)+'">'
    +(PSELON?'<input type="checkbox" class="pck" data-pck="'+esc(x.id||j)+'"'+(PQSEL[x.id||j]?' checked':'')+'>':'')
-   +'<div class="l1"><span class="f">'+esc(x.forn||'sem fornecedor')+'</span><span class="r">'
+   +'<div class="l1"><span class="f">'+esc((x.setor==='horti')?(x.loja||'sem loja'):(x.forn||'sem fornecedor'))+'</span><span class="r">'
    +(x.edit?'<span class="badge c-warn">editado</span>':'')+'<span class="badge '+st[1]+'">'+st[0]+'</span>'
    +(x.nuvem?'':'<button class="pdel" data-pdel="'+esc(x.id||j)+'" title="Apagar">✕</button>')+'<span class="ch">'+(aberto2?'▴':'▾')+'</span></span></div>'
    +'<div class="m">'+(x.loja?esc(x.loja)+' · ':'')+hora(x.ts)+' · '+x.itens.length+' itens · '+R(x.total)+(x.prazo?' · '+esc(x.prazo):'')+(x.nuvem?'':' · <b>a enviar</b>')+'</div></div>';
@@ -4895,7 +5052,7 @@ function pddraw(){
   +(PSELON?'<p class="hint">Marque os pedidos de teste e mande para a quarentena. Eles saem da lista, continuam guardados.</p>'
    +'<div class="btns"><button class="btn pri" id="pqrgo">Mandar '+Object.keys(PQSEL).filter(k=>PQSEL[k]).length+' para a quarentena</button>'
    +'<button class="btn" id="pselall">Marcar todos</button></div>':'')
-  +(andamento.length?'<div class="phead2"><span>Fornecedor</span><span>Data</span><span>Status</span><span></span></div>'+andamento.map(x=>linha(x[0],x[1])).join(''):'<p class="hint">Nenhum pedido em andamento.</p>')
+  +(andamento.length?'<div class="phead2"><span>'+((PSET||'merc')==='horti'?'Loja':'Fornecedor')+'</span><span>Data</span><span>Status</span><span></span></div>'+andamento.map(x=>linha(x[0],x[1])).join(''):'<p class="hint">Nenhum pedido em andamento.</p>')
   +(feitos.length?'<details class="hint" id="pfeit"'+(PDOPEN.pfeit?' open':'')+' style="margin-top:10px"><summary>Recebidos ('+feitos.length+')</summary><div class="phead2"><span>Fornecedor</span><span>Data</span><span>Status</span><span></span></div>'+feitos.map(x=>linha(x[0],x[1])).join('')+'</details>':'')
   +(quar.length?'<details class="hint" id="pquar"'+(PDOPEN.pquar?' open':'')+' style="margin-top:10px"><summary>Quarentena ('+quar.length+')</summary>'
    +'<p class="hint">Fora da lista principal e fora das contas. Guardados para consulta; dá para tirar daqui a qualquer momento.</p>'
@@ -5453,7 +5610,8 @@ $('#hmcorpo').onclick=e=>{
   hmMsg('<b>'+esc(nome)+'</b>: '+f.n+' de '+f.lidas+' linhas casaram com a Grade.'+(f.n?'':' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
   return}
  if(c('#hmzera')){if(!confirm('Limpar as cotações de todos os fornecedores?'))return;
-  HM.forns=[];HM.escolhas={};HM.cxs={};hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
+  HM.forns=[];HM.escolhas={};HM.cxs={};HM.rec={};HM.feitos={};hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
+ {const t=c('[data-hmtrf]');if(t){hmTrfGera(t.dataset.hmtrf);return}}
  if(c('#hmirpend')){HMP='cot';presLimpa();hmapaDraw();
   hmMsg('Confirme o peso das embalagens marcadas abaixo.');return}
  if(c('[data-hmpend]')){HMP='cot';presLimpa();hmapaDraw();
@@ -5497,6 +5655,10 @@ $('#hmcorpo').onchange=e=>{const t=e.target;
   hmMsg(resta?'Falta'+(resta===1?'':'m')+' <b>'+resta+'</b> embalagem'+(resta===1?'':'ns')+' para confirmar.'
    :'Todas as embalagens confirmadas. O passo 3 já compara todos os fornecedores.');
   return}
+ if(t.dataset&&t.dataset.hmrec){
+  HM.rec=HM.rec||{};
+  if(t.value)HM.rec[t.dataset.hmrec]=t.value;else delete HM.rec[t.dataset.hmrec];
+  hmSalva();hmapaDraw();return}
  if(t.dataset&&t.dataset.hmcx){
   HM.cxs=HM.cxs||{};
   const v=cxSnap(num(t.value)||0);
@@ -5532,11 +5694,27 @@ $('#psetor').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pset]'
  if(PD.itens.length){PD.itens=[];PBQ={}}
  PHCOT=null;PHQ='';PHTROCA=null;presLimpa();
  PSET=k;LS.set('pset',PSET);psetAplica();pmsg('')};
-$('#phcot').onclick=()=>{const b=$('#ph-cot');if(!b)return;b.hidden=!b.hidden;
- if(!b.hidden)setTimeout(()=>{const t=$('#phtxt');if(t)t.focus()},60)};
-$('#phcan').onclick=()=>{const b=$('#ph-cot');if(b)b.hidden=true};
+const liga=(sel,ev,fn)=>{const e=$(sel);if(e)e[ev]=fn};
+liga('#phcan','onclick',()=>{const b=$('#ph-cot');if(b)b.hidden=true});
 let PHPDFALVO='';
-$('#phpdf').onclick=()=>{PHPDFALVO='pedido';const f=$('#phfp');if(f){f.value='';f.click()}};
+/* ---- tela da loja: loja, busca e quantidade, nada mais ---- */
+liga('#phloja','onchange',e=>{PH.loja=e.target.value;phSalvaD();phMsg('')});
+liga('#phsalva','onclick',()=>{phSalvar()});
+liga('#phzera','onclick',()=>{
+ if(!PH.itens.length)return;
+ if(!confirm('Limpar os '+PH.itens.length+' itens da lista?'))return;
+ PH.itens=[];phSalvaD();phItensDraw();phMsg('Lista limpa.')});
+liga('#phitens','onclick',e=>{
+ const x=e.target.closest?e.target.closest('[data-phix]'):null;
+ if(!x)return;
+ const i=+x.dataset.phix,o=PH.itens[i];if(!o)return;
+ PH.itens.splice(i,1);phSalvaD();phItensDraw();
+ phMsg('<b>'+esc(o.desc)+'</b> saiu da lista.')});
+liga('#phitens','oninput',e=>{const t=e.target;if(!t.dataset)return;
+ if(t.dataset.phiq!=null){const o=PH.itens[+t.dataset.phiq];if(o){o.q=num(t.value)||'';phSalvaD()}}});
+liga('#phitens','onchange',e=>{const t=e.target;if(!t.dataset)return;
+ if(t.dataset.phiu!=null){const o=PH.itens[+t.dataset.phiu];if(o){o.un=t.value;phSalvaD()}}
+ if(t.dataset.phiq!=null)phItensDraw()});
 $('#phfp').onchange=async e=>{
  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  const alvo=PHPDFALVO;PHPDFALVO='';
@@ -5558,7 +5736,7 @@ $('#phfp').onchange=async e=>{
  const t=$('#phtxt');if(t)t.value=r.txt;
  const prev=cotaLe(r.txt),ok=prev.filter(x=>x.cod).length;
  phMsg('PDF lido: <b>'+r.n+'</b> linhas · <b>'+ok+'</b> casaram com a Grade. Confira a caixa e toque em <b>Analisar a cotação</b>.',!ok)};
-$('#phana').onclick=()=>{
+liga('#phana','onclick',()=>{
  const t=(($('#phtxt')||{}).value||'').trim();
  if(!t){phMsg('Cole a mensagem do fornecedor antes de analisar.',1);return}
  if(!hortiIdx().length){phMsg('A Grade carregada não tem produtos com o prefixo <b>H</b>. Publique a Grade atualizada em Mais › Grade.',1);return}
@@ -5568,7 +5746,7 @@ $('#phana').onclick=()=>{
  const b=$('#ph-cot');if(b)b.hidden=true;
  phDraw();
  phMsg('<b>'+PHCOT.length+'</b> '+(PHCOT.length===1?'linha lida':'linhas lidas')+' · <b>'+ok+'</b> '+(ok===1?'casou':'casaram')+' com a Grade · '
-  +(cp?'<b>'+cp+'</b> com preço':'nenhuma com preço')+'. Confira antes de levar para o pedido.')};
+  +(cp?'<b>'+cp+'</b> com preço':'nenhuma com preço')+'. Confira antes de levar para o pedido.')});
 $('#phres').onclick=e=>{
  const c=x=>e.target.closest?e.target.closest(x):null;
  if(c('#phimp')){phImporta();return}
