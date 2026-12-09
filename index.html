@@ -806,7 +806,13 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const DEF={v:2,vt:1,pack:'fd,fdo,fardo,cx,cxa,cxs,caixa,dp,display,pack',mk:60,ded:0,min:37.5,max:40.5,st:true,arr:'0',dias:7};
 const SP=LS.get('params',{});if(SP.v!==2){delete SP.ded;delete SP.min;delete SP.max}
 let P=Object.assign({},DEF,SP);
+/* Versão do leitor da Grade. A Grade é guardada JÁ INTERPRETADA, no aparelho e
+   na nuvem — então uma correção no leitor não alcança uma Grade lida por uma
+   versão anterior. Subir este número marca as Grades antigas como desatualizadas.
+   2 = passou a manter o hortifruti pesado, que usa PLU curto em vez de EAN. */
+const GPV=2;
 let G=LS.get('grade',null), idx=new Map(), byCod=new Map(), SR={}, raw=[], filtro='todos', demo=false;
+function gradeVelha(){return !!(G&&(+G.pv||0)<GPV)}
 try{G=limpaGrade(G)}catch(e){}
 let adj=new Set(LS.get('adj',[])), EMB=LS.get('emb',{}), FORN=LS.get('forn',{}), HIST=LS.get('hist',[]), MEM=LS.get('mem',{}), LINK=LS.get('link',{}), LKTS=LS.get('lkts',{}), VISTA=LS.get('vista','completa'), CHAVE='', CHV=LS.get('chv',{});
 
@@ -833,7 +839,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.09ak';
+const VER='2026.12.09am';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -1235,7 +1241,14 @@ function banner(){
  if(!G){b.className='pill c-bad';b.textContent='Sem Grade';gm.innerHTML='<p class="hint">'+(MOVEL?(HOSP?'Toque em Carregar Grade e escolha o arquivo exportado do ERP.':'Esta página não tem Grade. No computador, carregue a Grade e use Salvar página com a Grade para o celular.'):'Carregue a Grade exportada do ERP.')+'</p>';cl('bad','Sem Grade');return}
  const d=Math.floor((Date.now()-G.ts)/864e5),k=d>P.dias?'bad':d>=P.dias-2?'warn':'ok',txt=(d===0?'Atualizada hoje':'Há '+d+(d===1?' dia':' dias'))+(d>P.dias?' · atualizar':'');
  b.className='pill '+(k==='bad'?'c-bad':k==='warn'?'c-warn':'c-ok');b.textContent=txt;cl(k,'Grade · '+(d===0?'hoje':d+(d===1?' dia':' dias'))+(d>P.dias?' ⚠':''));
- gm.innerHTML='<div class="gm"><div><small>Produtos</small><b>'+G.n.toLocaleString('pt-BR')+'</b></div><div><small>Carregada em</small><b>'+new Date(G.ts).toLocaleDateString('pt-BR')+'</b></div><div><small>Origem</small><b>'+(G.src?'Embutida':'Este aparelho')+'</b></div></div>'}
+ let hq='',av='';
+ try{const HL=hortiIdx(),hkg=HL.filter(o=>o.un==='KG').length;
+  hq='<div><small>Hortifruti</small><b'+(HL.length&&!hkg?' style="color:var(--bad)"':'')+'>'
+   +HL.length+(HL.length?' · '+hkg+' kg':'')+'</b></div>'}catch(e){}
+ if(gradeVelha())av='<p class="hint err" style="margin-top:8px">Esta Grade foi lida por uma <b>versão antiga do app</b> e perdeu os produtos de hortifruti vendidos por quilo. '
+  +'A Grade fica guardada já interpretada, então atualizar o app não a conserta: <b>carregue o arquivo do ERP de novo</b> aqui'
+  +(logado()?' e publique para os outros aparelhos.':'.')+'</p>';
+ gm.innerHTML='<div class="gm"><div><small>Produtos</small><b>'+G.n.toLocaleString('pt-BR')+'</b></div><div><small>Carregada em</small><b>'+new Date(G.ts).toLocaleDateString('pt-BR')+'</b></div><div><small>Origem</small><b>'+(G.src==='nuvem'?'Nuvem':G.src?'Embutida':'Este aparelho')+'</b></div>'+hq+'</div>'+av}
 
 const GRPS=[['fat','Faturamento','nota \u00d7 pedido'],['cad','Cadastro','c\u00f3digo e embalagem'],['mar','Margem','pre\u00e7o e custo'],['ok','Conferidos','sem pend\u00eancia']];
 function itemCard(a,pv){
@@ -2322,14 +2335,22 @@ $('#fg').onchange=async e=>{
     if(curto&&bar)row[7]=bar;
     return row});
   if(!out.length)throw new Error('A Grade está vazia.');
-  G={ts:Date.now(),n:new Set(out.map(r=>r[1])).size,rows:out};demo=false;buildIdx(out);
+  G={ts:Date.now(),n:new Set(out.map(r=>r[1])).size,rows:out,pv:GPV};demo=false;buildIdx(out);
   const sd=saude(rows,hi,ic,iv,ik,ie),lh=HIST[HIST.length-1],ent=Object.assign({ts:Date.now(),min:P.min,max:P.max,ded:P.ded},sd);
   if(lh&&lh.n===sd.n&&lh.ok===sd.ok&&lh.ab===sd.ab&&lh.ac===sd.ac)HIST[HIST.length-1]=ent;else HIST.push(ent);
   HIST=HIST.slice(-12);LS.set('hist',HIST);
-  m.className='hint';m.textContent=LS.set('grade',G)?'Grade carregada: '+G.n.toLocaleString('pt-BR')+' produtos.':'Grade carregada, mas o aparelho não tem espaço para guardá-la. Ela vale só nesta sessão.';
+  const gok=LS.set('grade',G);
+  let hn=0,hkg=0;try{const HL=hortiIdx();hn=HL.length;hkg=HL.filter(o=>o.un==='KG').length}catch(e){}
+  m.className='hint';
+  m.innerHTML=(gok?'Grade carregada: <b>'+G.n.toLocaleString('pt-BR')+'</b> produtos':'Grade carregada, mas o aparelho não tem espaço para guardá-la. Ela vale só nesta sessão')
+   +(hn?' · <b>'+hn+'</b> do hortifruti ('+hkg+' por quilo)':'')+'.'
+   +(logado()?' <button class="chip" id="gpub2">Publicar para os outros aparelhos</button>':'');
   if(ie<0&&ik<0){m.className='hint err';m.textContent+=' Atenção: não encontrei a coluna de custo (*C/ENC.), então não dá para comparar custos.'}
  }catch(err){m.className='hint err';m.textContent=err.message}
- draw()};
+ draw();
+ const bp=document.getElementById('gpub2');
+ if(bp)bp.onclick=()=>{bp.disabled=true;bp.textContent='Publicando…';
+  gradePublica().then(()=>{bp.textContent='✓ Publicada'}).catch(()=>{bp.disabled=false;bp.textContent='Publicar para os outros aparelhos'})}};
 
 $('#fx').onchange=async e=>{
  const fs=[...e.target.files];e.target.value='';const m=$('#msg');
@@ -3341,7 +3362,7 @@ async function gradePublica(){
  if(!logado()){nuvem('Entre na nuvem para publicar.',1);return}
  nuvem('Publicando a Grade… ('+G.n.toLocaleString('pt-BR')+' produtos)');
  try{
-  await sb('/storage/v1/object/grade/grade.json',{method:'POST',headers:{'Content-Type':'application/json','x-upsert':'true'},body:JSON.stringify({ts:G.ts,n:G.n,rows:G.rows})});
+  await sb('/storage/v1/object/grade/grade.json',{method:'POST',headers:{'Content-Type':'application/json','x-upsert':'true'},body:JSON.stringify({ts:G.ts,n:G.n,pv:+G.pv||0,rows:G.rows})});
   await sb('/rest/v1/grade_info',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{id:1,atualizada_em:iso(G.ts),produtos:G.n}]});
   nuvem('✓ Grade publicada. Os celulares recebem ao abrir o aplicativo.')}
  catch(e){nuvem('Não foi possível publicar ('+esc(e.message)+').',1)}}
@@ -3355,9 +3376,15 @@ async function gradeBaixa(forcar){
   nuvem('Baixando a Grade publicada…');
   const g=await (await sb('/storage/v1/object/grade/grade.json')).json();
   if(!g.rows||!g.rows.length)throw new Error('arquivo vazio');
-  G={ts:ts||g.ts,n:g.n||g.rows.length,rows:g.rows,src:'nuvem'};limpaGrade(G);buildIdx(G.rows);
+  const gpv=+g.pv||0;
+  // nunca trocar uma Grade lida pelo leitor atual por uma lida por um leitor antigo,
+  // por mais recente que ela seja: foi assim que a nuvem apagou o hortifruti pesado
+  if(!forcar&&G&&(+G.pv||0)>=GPV&&gpv<GPV){
+   nuvem('A Grade publicada foi lida por uma versão antiga do app e tem menos produtos que a deste aparelho. Mantive a daqui.',1);return false}
+  G={ts:ts||g.ts,n:g.n||g.rows.length,rows:g.rows,pv:gpv,src:'nuvem'};limpaGrade(G);buildIdx(G.rows);
   const ok=LS.set('grade',G);draw();
-  nuvem('✓ Grade atualizada: '+G.n.toLocaleString('pt-BR')+' produtos.'+(ok?'':' (sem espaço para guardar: vale só nesta sessão)'));return true}
+  nuvem('✓ Grade atualizada: '+G.n.toLocaleString('pt-BR')+' produtos.'+(ok?'':' (sem espaço para guardar: vale só nesta sessão)')
+   +(gpv<GPV?' <b>Atenção:</b> ela foi lida por uma versão antiga do app. Carregue o arquivo do ERP de novo neste aparelho e publique.':''));return true}
  catch(e){nuvem('Não foi possível baixar a Grade ('+esc(e.message)+').',1);return false}}
 function melhorEmb(a,b){
  if(!b)return true;if(!a)return false;
@@ -4089,7 +4116,25 @@ let HM=LS.get('hmapa',{ref:'',forns:[],escolhas:{},fora:{},manual:[]}),HMP='nec'
 function hmSalva(){LS.set('hmapa',HM)}
 function hmId(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 /* 1 — a necessidade sai dos pedidos de hortifruti que as lojas salvaram e ainda não viraram compra */
-function hmPedidosHorti(){return PED.map((p,i)=>[p,i]).filter(x=>!x[0].qr&&x[0].setor==='horti'&&(x[0].status||'aberto')==='aberto')}
+/* O pedido do hortifruti segue outro caminho: loja → compras → transferência → loja.
+   Um pedido marcado como horti mas com fornecedor preenchido é de mercearia feita
+   na aba errada — fica na mercearia, onde faz sentido. */
+function pedHorti(p){return (p.setor||'merc')==='horti'&&!String(p.forn||'').trim()}
+const STH={aberto:['Com compras','c-info'],parcial:['Atendido em parte','c-warn'],
+ transf:['Em transferência','c-warn'],recebido:['Recebido','c-ok']};
+/* o status sai das transferências que o pedido gerou, não de um campo solto */
+function pedStH(p){
+ const base=p.status||'aberto';
+ if(base==='recebido')return 'recebido';
+ if(base==='parcial')return 'parcial';
+ if(base!=='transf')return 'aberto';
+ const ids=p.trfs||[];
+ // a loja que recebeu a mercadoria não gera transferência: para ela já chegou
+ if(!ids.length)return 'recebido';
+ const ts=TRF.filter(t=>ids.indexOf(t.id)>=0);
+ return (ts.length&&ts.every(t=>t.st==='fechado'))?'recebido':'transf'}
+function hmPedidosHorti(){return PED.map((p,i)=>[p,i])
+ .filter(x=>!x[0].qr&&pedHorti(x[0])&&(x[0].status||'aberto')!=='recebido')}
 function hmNecessidade(){
  const M=new Map();
  const poe=(cod,desc,un,loja,q)=>{
@@ -4524,7 +4569,7 @@ function hmTrfPrevia(g,origem){
     custo:Math.round((it.caixa?it.pc:it.pcRef)*100)/100})})});
  return dest}
 /* baixa do pedido da loja: atendido some da próxima consolidação; completo, fecha */
-function hmBaixa(g){
+function hmBaixa(g,porLoja){
  const sobra={};
  g.itens.forEach(it=>{sobra[it.cod]=Object.assign({},it.lojas||{})});
  let fechados=0;const mexidos=[];
@@ -4538,7 +4583,11 @@ function hmBaixa(g){
    q[p.loja]=Math.round((disp-usa)*1000)/1000;mexeu=true});
   if(!mexeu)return;
   p.nuvem=false;mexidos.push(p);
-  if((p.itens||[]).every(it=>(num(it.atend)||0)>=(num(it.q)||0)-0.001)){p.status='recebido';fechados++}});
+  const meu=porLoja&&porLoja[p.loja];
+  if(meu&&(p.trfs||[]).indexOf(meu)<0)p.trfs=(p.trfs||[]).concat([meu]);
+  const tudo=(p.itens||[]).every(it=>(num(it.atend)||0)>=(num(it.q)||0)-0.001);
+  p.status=tudo?'transf':'parcial';
+  if(tudo)fechados++});
  if(mexidos.length){LS.set('pedidos',PED);
   if(logado())mexidos.forEach(p=>{try{pdEnvia(p).catch(()=>{})}catch(e){}})}
  return fechados}
@@ -4550,21 +4599,45 @@ function hmTrfGera(fid){
  const dest=hmTrfPrevia(g,origem),lojas=Object.keys(dest).sort();
  HM.feitos=HM.feitos||{};
  if(!lojas.length){
-  const n0=hmBaixa(g);HM.feitos[fid]=Date.now();hmSalva();hmapaDraw();
+  const n0=hmBaixa(g,{});HM.feitos[fid]=Date.now();hmSalva();hmapaDraw();
   hmMsg('Tudo o que veio de <b>'+esc(g.f.nome)+'</b> é da própria <b>'+esc(origem)
    +'</b> — não há transferência a gerar.'+(n0?' <b>'+n0+'</b> pedido(s) de loja baixado(s).':''));return}
- lojas.forEach(l=>TRF.push({id:trfId(),ts:Date.now(),tipo:'pedido',origem:origem,destino:l,st:'pedido',
+ const novos={};
+ lojas.forEach(l=>{const tid=trfId();novos[l]=tid;TRF.push({id:tid,ts:Date.now(),tipo:'pedido',origem:origem,destino:l,st:'pedido',
   itens:dest[l],nf:'',lev:'',obs:'Hortifruti · '+g.f.nome+(HM.ref?' · '+HM.ref:''),
   div:false,divst:'',divobs:'',por:LOJA||'',ap:(typeof APAR!=='undefined'?APAR:'')||'',
-  hist:[{st:'pedido',ts:Date.now(),loja:LOJA||'',ap:(typeof APAR!=='undefined'?APAR:'')||''}],nuvem:false}));
+  hist:[{st:'pedido',ts:Date.now(),loja:LOJA||'',ap:(typeof APAR!=='undefined'?APAR:'')||''}],nuvem:false})});
  trfSalva();
- const n=hmBaixa(g);
+ const n=hmBaixa(g,novos);
  HM.feitos[fid]=Date.now();hmSalva();
  hmapaDraw();try{trfDraw()}catch(e){}
  hmMsg('<b>'+lojas.length+'</b> '+(lojas.length===1?'transferência criada':'transferências criadas')
   +' saindo de <b>'+esc(origem)+'</b> para '+lojas.map(esc).join(', ')+'.'
-  +(n?' <b>'+n+'</b> '+(n===1?'pedido de loja foi baixado':'pedidos de loja foram baixados')+'.':'')
+  +(n?' <b>'+n+'</b> '+(n===1?'pedido de loja passou':'pedidos de loja passaram')+' para <b>Em transferência</b>.':'')
   +' Elas estão na aba <b>Transferências</b>, aguardando separação.')}
+/* quanto do pedido já foi atendido pela compra */
+function hmBaixaTxt(p){
+ const t=(p.itens||[]).length;
+ const a=(p.itens||[]).filter(it=>(num(it.atend)||0)>=(num(it.q)||0)-0.001).length;
+ if(!a)return '';
+ return a>=t?' · tudo atendido':' · '+a+' de '+t+' atendidos'}
+function hmPedDet(p,j,stk){
+ const ids=p.trfs||[],ts=TRF.filter(t=>ids.indexOf(t.id)>=0);
+ let s='<div class="pdet">';
+ s+='<table class="dtab"><tr><th>Produto</th><th>Pedido</th><th>Atendido</th></tr>'
+  +(p.itens||[]).map(it=>{const at=num(it.atend)||0,q=num(it.q)||0,ok=at>=q-0.001;
+   return '<tr><td>'+esc(it.desc)+'</td><td>'+qFmt(q,it.un)+'</td>'
+    +'<td'+(ok?' style="color:var(--ok);font-weight:700"':(at?'':' style="color:var(--mut)"'))+'>'
+    +(at?qFmt(at,it.un):'—')+'</td></tr>'}).join('')+'</table>';
+ if(ts.length)s+='<p class="hint" style="margin-top:8px">'+ts.length
+  +(ts.length===1?' transferência gerada':' transferências geradas')+': '
+  +ts.map(t=>esc(t.origem)+' → '+esc(t.destino)+' <b>'+esc((TRFST[t.st]||['?'])[0])+'</b>').join(' · ')+'</p>';
+ else if(stk==='aberto')s+='<p class="hint" style="margin-top:8px">Na fila da consolidação. Compras junta os pedidos das quatro lojas, compara as cotações e compra.</p>';
+ s+='<div class="btns">'
+  +(stk==='aberto'?'<button class="chip" data-phedit="'+esc(p.id)+'">voltar para a lista</button>':'')
+  +(ts.length?'<button class="chip" data-phtrf="1">ver transferências</button>':'')
+  +'<button class="chip" data-px="'+j+'">excluir</button></div></div>';
+ return s}
 /* --- tela do hortifruti --- */
 function psetorDraw(){
  const el=$('#psetor');if(!el)return;
@@ -5006,24 +5079,32 @@ function pddraw(){
  ptotDraw();pdadosDraw();
  try{pdListaOculta()}catch(e){}
  const hs=$('#phist');if(!hs)return;
- if(!PED.filter(x=>(x.setor||'merc')===(PSET||'merc')).length){
+ const setDe0=p=>pedHorti(p)?'horti':(((p.setor||'merc')==='horti')?'merc':(p.setor||'merc'));
+ if(!PED.filter(x=>setDe0(x)===(PSET||'merc')).length){
   hs.innerHTML='<p class="hint">Nenhum pedido de '+esc((HSET[PSET]||['este setor'])[0].toLowerCase())+' salvo ainda.</p>';return}
  const ST2={aberto:['Aberto','c-info'],conf:['Aguardando NF','c-warn'],nf:['NF emitida','c-info'],recebido:['Recebido','c-ok']};
  // mercearia fica em mercearia e horti em horti: as listas nunca se misturam
- const SET=PSET||'merc',doSetor=x=>((x[0].setor||'merc')===SET);
+ const SET=PSET||'merc';
+ const setDe=p=>pedHorti(p)?'horti':(((p.setor||'merc')==='horti')?'merc':(p.setor||'merc'));
+ const doSetor=x=>setDe(x[0])===SET;
  const vivos=PED.map((x,i)=>[x,i]).filter(x=>!x[0].qr).filter(doSetor);
- const andamento=vivos.filter(x=>(x[0].status||'aberto')!=='recebido').reverse();
- const feitos=vivos.filter(x=>x[0].status==='recebido').reverse();
+ const stDe=p=>pedHorti(p)?pedStH(p):(p.status||'aberto');
+ const andamento=vivos.filter(x=>stDe(x[0])!=='recebido').reverse();
+ const feitos=vivos.filter(x=>stDe(x[0])==='recebido').reverse();
  const quar=PED.map((x,i)=>[x,i]).filter(x=>x[0].qr).filter(doSetor).reverse();
  const linha=(x,j)=>{
-  const st=ST2[x.status||'aberto'],aberto2=PDET===(x.id||String(j)),O=aberto2?ocorrencias(x):[];
+  const hh=pedHorti(x),stk=hh?pedStH(x):(x.status||'aberto');
+  const st=hh?(STH[stk]||STH.aberto):ST2[stk],aberto2=PDET===(x.id||String(j)),O=aberto2?ocorrencias(x):[];
   let s='<div class="ped3'+(aberto2?' on':'')+(PSELON?' sel':'')+'" data-pdet="'+esc(x.id||j)+'">'
    +(PSELON?'<input type="checkbox" class="pck" data-pck="'+esc(x.id||j)+'"'+(PQSEL[x.id||j]?' checked':'')+'>':'')
-   +'<div class="l1"><span class="f">'+esc((x.setor==='horti')?(x.loja||'sem loja'):(x.forn||'sem fornecedor'))+'</span><span class="r">'
+   +'<div class="l1"><span class="f">'+esc(hh?(x.loja||'sem loja'):(x.forn||'sem fornecedor'))+'</span><span class="r">'
    +(x.edit?'<span class="badge c-warn">editado</span>':'')+'<span class="badge '+st[1]+'">'+st[0]+'</span>'
    +(x.nuvem?'':'<button class="pdel" data-pdel="'+esc(x.id||j)+'" title="Apagar">✕</button>')+'<span class="ch">'+(aberto2?'▴':'▾')+'</span></span></div>'
-   +'<div class="m">'+(x.loja?esc(x.loja)+' · ':'')+hora(x.ts)+' · '+x.itens.length+' itens · '+R(x.total)+(x.prazo?' · '+esc(x.prazo):'')+(x.nuvem?'':' · <b>a enviar</b>')+'</div></div>';
+   +'<div class="m">'+hora(x.ts)+' · '+x.itens.length+(x.itens.length===1?' item':' itens')
+   +(hh?hmBaixaTxt(x):(x.loja?' · '+esc(x.loja):'')+' · '+R(x.total)+(x.prazo?' · '+esc(x.prazo):''))
+   +(x.nuvem?'':' · <b>a enviar</b>')+'</div></div>';
   if(!aberto2)return s;
+  if(hh)return s+hmPedDet(x,j,stk);
   s+='<div class="pdet"><p class="hint" style="margin:0 0 8px">'+x.itens.length+' itens · <b>'+R(x.total)+'</b>'+(x.prazo?' · prazo '+esc(x.prazo):'')+(x.nf?' · NF '+esc(x.nf):'')+(x.conferidos!=null?' · '+x.conferidos+' conferidos':'')+'</p>';
   if(O.length)s+='<p class="t2">Ocorrências ('+O.length+')</p>'+ocOrdena(O).map(ocLinha).join('');
   else if(raw.length&&!demo&&(x.status==='conf'||x.status==='nf'))s+='<p class="hint r-ok">Nenhuma divergência entre a nota carregada e este pedido.</p>';
@@ -6104,6 +6185,17 @@ $('#phist').onclick=e=>{
  if(dl){const i=achaPed(dl.dataset.pdel);
   if(i>=0&&confirm('Apagar o pedido de '+(PED[i].forn||'sem fornecedor')+'? Ele ainda não foi enviado para a nuvem.')){PED.splice(i,1);PDET='';LS.set('pedidos',PED);pddraw();pmsg('Pedido apagado deste aparelho.')}
   return}
+ const ah=e.target.closest?e.target.closest('[data-phedit],[data-phtrf]'):null;
+ if(ah&&ah.dataset.phtrf){aba('trf');return}
+ if(ah&&ah.dataset.phedit){
+  const id=ah.dataset.phedit,k=PED.findIndex(z=>z.id===id);
+  if(k<0)return;
+  const pd=PED[k];
+  if(PH.itens.length&&!confirm('A lista atual tem '+PH.itens.length+' itens e será substituída. Continuar?'))return;
+  PH={loja:pd.loja||'',itens:(pd.itens||[]).map(it=>({cod:it.cod,desc:it.desc,q:+it.q||'',un:it.un||''}))};
+  phSalvaD();PED.splice(k,1);LS.set('pedidos',PED);
+  PDET='';phLojaDraw();phItensDraw();pddraw();
+  phMsg('Pedido voltou para a lista. Ajuste e envie de novo.');return}
  const al=e.target.closest?e.target.closest('[data-pconf],[data-pvolta],[data-prec],[data-pe],[data-px],[data-pdet],[data-pren],[data-pqr],[data-pedit]'):null,t=(al&&al.dataset)||e.target.dataset;
  if(t.pdet!=null){PDET=(PDET===t.pdet)?'':t.pdet;pddraw();return}
  if(t.pconf!=null){pdStatus(+t.pconf,'conf');return}
