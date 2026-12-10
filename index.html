@@ -182,31 +182,42 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .trfrow .pq{width:74px;text-align:right;flex:none}
 .phl{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd)}
 .setoff{display:none!important}
-.hmck{width:21px;height:21px;accent-color:var(--pri);cursor:pointer;flex:none}
-.hmck:disabled{opacity:.35;cursor:default}
+.itck{width:21px;height:21px;accent-color:var(--pri);cursor:pointer;flex:none}
+.itck:disabled{opacity:.35;cursor:default}
 .rolx{overflow-x:auto;touch-action:pan-x}
-.hmc{border:1px solid var(--bd);border-radius:12px;padding:10px 11px;margin-top:9px;background:var(--cx)}
-.hmc.off{opacity:.5}
-.hmct{display:flex;gap:9px;align-items:flex-start}
-.hmcn{flex:1;min-width:0}
-.hmcn b{display:block;font-size:14.5px;line-height:1.2}
-.hmcn small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.35}
-.hmcm{flex:none;text-align:right;font-weight:800;font-size:17px;line-height:1}
-.hmcm small{display:block;color:var(--mut);font-weight:600;font-size:10px;margin-top:2px}
-.hmcf{display:flex;gap:6px;margin-top:9px}
-.hmfb{flex:1;min-width:0;border:1px solid var(--bd);border-radius:9px;padding:6px 4px;text-align:center;
+.rolv{max-height:190px;overflow-y:auto;margin-top:7px;overscroll-behavior:contain}
+#barraerro{position:fixed;left:8px;right:8px;bottom:70px;z-index:90;background:var(--bad);color:#fff;
+ border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start;
+ box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#barraerro button{flex:none;background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:50%;width:22px;height:22px;line-height:1;font-size:13px}
+.itc{border:1px solid var(--bd);border-radius:12px;padding:10px 11px;margin-top:9px;background:var(--cx)}
+.itc.off{opacity:.5}
+.itc.pend{border-color:var(--pri);background:rgba(249,119,7,.05)}
+.itct.cen{align-items:center}
+.itct .pq{width:76px;text-align:right;flex:none}
+.itcn b{overflow-wrap:anywhere}
+.itcu{flex:none;width:72px}
+.itcx{flex:none;width:30px;height:30px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--mut);line-height:1}
+.itct{display:flex;gap:9px;align-items:flex-start}
+.itcn{flex:1;min-width:0}
+.itcn b{display:block;font-size:14.5px;line-height:1.2}
+.itcn small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.35}
+.itcm{flex:none;text-align:right;font-weight:800;font-size:17px;line-height:1}
+.itcm small{display:block;color:var(--mut);font-weight:600;font-size:10px;margin-top:2px}
+.itcf{display:flex;gap:6px;margin-top:9px}
+.itfb{flex:1;min-width:0;border:1px solid var(--bd);border-radius:9px;padding:6px 4px;text-align:center;
  cursor:pointer;background:var(--bg);display:block}
-.hmfb i{display:block;font-style:normal;font-size:10.5px;color:var(--mut);overflow:hidden;
+.itfb i{display:block;font-style:normal;font-size:10.5px;color:var(--mut);overflow:hidden;
  text-overflow:ellipsis;white-space:nowrap}
-.hmfb b{display:block;font-size:14px;margin-top:1px;white-space:nowrap}
-.hmfb em{display:block;font-style:normal;font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap}
-.hmfb.win b{color:var(--ok)}
-.hmfb.esc{border-color:var(--pri);border-width:2px;padding:5px 3px;background:var(--cx)}
-.hmfb.esc b{font-weight:800}
-.hmfb.pend b{color:var(--warn)}
-.hmfb.vazio{cursor:default;opacity:.5}
-.hmcs{margin-top:7px;font-size:12px}
-.hmcs:empty{display:none}
+.itfb b{display:block;font-size:14px;margin-top:1px;white-space:nowrap}
+.itfb em{display:block;font-style:normal;font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap}
+.itfb.win b{color:var(--ok)}
+.itfb.esc{border-color:var(--pri);border-width:2px;padding:5px 3px;background:var(--cx)}
+.itfb.esc b{font-weight:800}
+.itfb.pend b{color:var(--warn)}
+.itfb.vazio{cursor:default;opacity:.5}
+.itcs{margin-top:7px;font-size:12px}
+.itcs:empty{display:none}
 .phli{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
 .phli:first-child{border-top:0}
 .phln{flex:1;min-width:0}
@@ -649,10 +660,13 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <label class="kl fixa" id="lbm">Buscar na Grade por nome ou código<input id="pbm" autocomplete="off" placeholder="Ex.: trident melancia ou 7622300847760"></label>
   </div>
   <div id="pp-horti" hidden>
-    <div class="seg" id="phnav"></div>
+    <div class="seg forte" id="phnav"></div>
     <input id="phfp" type="file" accept="application/pdf,.pdf" hidden>
     <div id="ph-pedido">
-    <label class="kl" id="lphlj">Loja que está pedindo<select id="phloja"></select></label>
+    <div class="dpd" id="phdados">
+      <div class="dh"><b>Dados do pedido</b><span id="phfalta"></span></div>
+      <label class="kl" id="lphlj">Loja que está pedindo<select id="phloja"></select></label>
+    </div>
     <div id="ph-cot" hidden>
       <label class="kl">Cole a mensagem do fornecedor<textarea id="phtxt" class="ta" rows="7" placeholder="Um produto por linha. Ex.:&#10;TOMATE SALADETE CX 20KG - 85,00&#10;BATATA MONALISA SC 25KG 120,00&#10;ALFACE CREPA UN 2,50"></textarea></label>
       <div class="btns"><button class="btn pri" id="phana">Analisar a cotação</button><button class="btn" id="phcan">Fechar</button></div>
@@ -660,7 +674,7 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
     <div id="phres"></div>
     <label class="kl fixa" id="lbh">Buscar no hortifruti<input id="pbh" autocomplete="off" placeholder="Ex.: tomate saladete"></label>
     <div id="phitens"></div>
-    <div class="btns" id="phbtns" hidden><button class="btn pri" id="phsalva">Enviar o pedido para compras</button><button class="btn" id="phzera">Limpar a lista</button></div>
+    <div class="btns" id="phbtns" hidden><button class="btn pri" id="phsalva">Enviar para compras</button><button class="btn" id="phzera">Limpar a lista</button></div>
     </div>
     <div id="ph-mapa" hidden>
       <div class="seg" id="hmpass"></div>
@@ -826,8 +840,27 @@ summary{font-weight:700;font-size:13.5px;cursor:pointer}
 
 <script>
 const $=s=>document.querySelector(s);
+let LSCHEIO='';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
- set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}
+  catch(e){LSCHEIO=k;try{erroGuarda('armazenamento cheio ao gravar '+k,String(e&&e.name||''))}catch(x){}
+   try{barraErro('O aparelho ficou sem espaço e <b>'+k+'</b> não foi salvo. Em Mais → Manutenção dá para liberar.')}catch(x){}
+   return false}}};
+/* O app já fechou sozinho no aparelho da loja e ninguém vê o console de um celular.
+   Toda falha fica guardada aqui e aparece na volta, para virar conserto em vez de palpite. */
+function erroGuarda(m,extra){
+ try{const L=JSON.parse(localStorage.getItem('erros')||'[]');
+  L.push({m:String(m||'').slice(0,300),x:String(extra||'').slice(0,140),t:Date.now(),
+   v:(typeof VER!=='undefined'?VER:''),p:(location.hash||'')});
+  while(L.length>5)L.shift();
+  localStorage.setItem('erros',JSON.stringify(L))}catch(e){}}
+function barraErro(html){
+ let b=document.getElementById('barraerro');
+ if(!b){b=document.createElement('div');b.id='barraerro';document.body.appendChild(b);
+  b.onclick=e=>{if(e.target&&e.target.dataset&&e.target.dataset.errx!=null)b.remove()}}
+ b.innerHTML='<span>'+html+'</span><button data-errx="1">✕</button>'}
+window.addEventListener('error',e=>erroGuarda(e.message,(String(e.filename||'').split('/').pop())+':'+e.lineno));
+window.addEventListener('unhandledrejection',e=>erroGuarda((e.reason&&(e.reason.message||e.reason))||'promessa recusada',''));
 const DEF={v:2,vt:1,pack:'fd,fdo,fardo,cx,cxa,cxs,caixa,dp,display,pack',mk:60,ded:0,min:37.5,max:40.5,st:true,arr:'0',dias:7};
 const SP=LS.get('params',{});if(SP.v!==2){delete SP.ded;delete SP.min;delete SP.max}
 let P=Object.assign({},DEF,SP);
@@ -864,7 +897,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10ar';
+const VER='2026.12.10as';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -3757,12 +3790,15 @@ async function pdPDF(f){
   const lib=await pdfLib();
   const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
   const pgs=[];
-  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),c=await pg.getTextContent();
-   let F=c.items.filter(s=>s.str&&s.str.trim()).map(s=>{const m=s.transform;
-    return {x:+m[4].toFixed(1),y:+m[5].toFixed(1),w:+(s.width||0).toFixed(1),t:s.str.trim(),g:Math.abs(m[0])<Math.abs(m[1])?1:0}});
-   const gir=F.filter(s=>s.g).length;
-   if(F.length&&gir>F.length*0.6)F=F.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
-   pgs.push(F)}
+  try{
+   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),c=await pg.getTextContent();
+    let F=c.items.filter(s=>s.str&&s.str.trim()).map(s=>{const m=s.transform;
+     return {x:+m[4].toFixed(1),y:+m[5].toFixed(1),w:+(s.width||0).toFixed(1),t:s.str.trim(),g:Math.abs(m[0])<Math.abs(m[1])?1:0}});
+    const gir=F.filter(s=>s.g).length;
+    if(F.length&&gir>F.length*0.6)F=F.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
+    pgs.push(F);
+    try{pg.cleanup()}catch(e){}}
+  }finally{try{await doc.destroy()}catch(e){}}
   if(!pgs.some(p=>p.length))throw new Error('este PDF não tem texto: parece ser foto ou digitalização. Use "Ler foto".');
   PFALHA={pgs:pgs,nome:f.name||'pedido.pdf'};
   pdPaginas(pgs,f.name||'pedido.pdf')}
@@ -4109,14 +4145,19 @@ async function cotaPDF(f,fornDica){
  const lib=await pdfLib();
  const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
  const linhas=[],pgs=[];
- for(let i=1;i<=doc.numPages;i++){
-  const pg=await doc.getPage(i),c=await pg.getTextContent();
-  let P=c.items.filter(s=>s.str&&s.str.trim()).map(s=>{const m=s.transform;
-   return {x:+m[4].toFixed(1),y:+m[5].toFixed(1),w:+(s.width||0).toFixed(1),t:s.str.trim(),g:Math.abs(m[0])<Math.abs(m[1])?1:0}});
-  const gir=P.filter(s=>s.g).length;
-  if(P.length&&gir>P.length*0.6)P=P.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
-  pgs.push(P);
-  pgVisuais(P).forEach(l=>{const t=l.its.map(s=>s.t).join(' ').replace(/\s{2,}/g,' ').trim();if(t)linhas.push(t)})}
+ /* o aparelho do Fábio fecha quando a memória acaba: a cada página devolvida e o
+    documento destruído no fim, o pdf.js solta os buffers em vez de acumular */
+ try{
+  for(let i=1;i<=doc.numPages;i++){
+   const pg=await doc.getPage(i),c=await pg.getTextContent();
+   let P=c.items.filter(s=>s.str&&s.str.trim()).map(s=>{const m=s.transform;
+    return {x:+m[4].toFixed(1),y:+m[5].toFixed(1),w:+(s.width||0).toFixed(1),t:s.str.trim(),g:Math.abs(m[0])<Math.abs(m[1])?1:0}});
+   const gir=P.filter(s=>s.g).length;
+   if(P.length&&gir>P.length*0.6)P=P.map(s=>({x:s.y,y:-s.x,w:s.w,t:s.t}));
+   pgs.push(P);
+   pgVisuais(P).forEach(l=>{const t=l.its.map(s=>s.t).join(' ').replace(/\s{2,}/g,' ').trim();if(t)linhas.push(t)});
+   try{pg.cleanup()}catch(e){}}
+ }finally{try{await doc.destroy()}catch(e){}}
  if(!linhas.length)throw new Error('este PDF não tem texto: parece foto ou digitalização');
  let nome='';
  try{const cnpj=achaCNPJ(pgs[0]);nome=achaForn(pgs[0],cnpj)||''}catch(e){}
@@ -4630,38 +4671,44 @@ function hmapaDraw(){
   if((HM.manual||[]).length)h+='<p class="hint" style="margin-top:7px">'+HM.manual.length+' item(ns) acrescentado(s) na mão · <button class="chip" id="hmmanx">tirar todos</button></p>';
  }
  else if(HMP==='cot'){
-  h+='<p class="hint">Cole a cotação de cada fornecedor. Cada um vira uma coluna para comparar.</p>';
-  h+='<div class="btns" style="margin-top:7px"><button class="btn pri" id="hmnovof">Acrescentar fornecedor</button>'
+  h+='<div class="btns" style="margin-top:7px"><button class="btn pri" id="hmnovof">Novo fornecedor</button>'
    +(HM.forns.length?'<button class="btn" id="hmzera">Limpar as cotações</button>':'')+'</div>';
   // o que foi lido fica em HM.novo: redesenhar a tela não apaga mais
   const NV=HM.novo||null,abreNV=!!NV||HMNF;
   const sug=cotLayNomes().filter(n=>!HM.forns.some(f=>H(f.nome)===H(n))).slice(0,5);
+  const leu=!!(NV&&NV.tab&&NV.tab.length);
+  /* a ordem segue o processo: pega o PDF (só quando vem do aparelho — o
+     compartilhado já entra sozinho), confere o que foi lido, nomeia a coluna
+     e só então a cotação entra na comparação */
   h+='<div id="hmnf"'+(abreNV?'':' hidden')+'>'
-   +'<label class="kl">Nome do fornecedor<input id="hmfn" placeholder="Ex.: Hortifruti São Jorge" value="'+esc((NV&&NV.nome)||'')+'"></label>'
-   +(sug.length?'<p class="hint" style="margin:5px 0 0">Já lidos antes: '
-     +sug.map(n=>'<button class="chip" data-hmsug="'+esc(n)+'">'+esc(n)+'</button>').join(' ')+'</p>':'');
-  if(NV&&NV.tab&&NV.tab.length){
+   +(leu?'':'<div class="btns" style="margin-top:7px"><button class="btn" id="hmfpdf">Ler PDF da cotação</button></div>');
+  if(leu){
    const pv=cotaLeTab(NV.tab),okn=pv.filter(x=>x.cod&&x.pc>0).length;
-   h+='<div class="pdet" style="margin-top:8px"><b>'+NV.tab.length+'</b> produtos lidos do PDF'
+   h+='<div class="pdet" style="margin-top:8px"><b>'+NV.tab.length+'</b> produtos lidos'
     +(NV.lay?' · layout de '+NV.lay.blocos+' '+(NV.lay.blocos===1?'bloco':'blocos'):'')
-    +' · <b>'+okn+'</b> casaram com a Grade'
-    +'<div style="max-height:190px;overflow:auto;margin-top:7px">'
+    +' · <b>'+okn+'</b> na Grade'
+    +'<div class="rolv">'
     +'<table class="dtab" style="min-width:100%"><tr><th>Produto</th><th>Emb.</th><th>Preço</th></tr>'
     +NV.tab.slice(0,60).map((x,i)=>'<tr'+(pv[i]&&pv[i].cod?'':' style="opacity:.5"')+'><td>'+esc(x.nome)+'</td>'
       +'<td><small>'+esc(x.emb||'')+'</small></td><td style="white-space:nowrap">'+R(x.pcun)+'</td></tr>').join('')
     +'</table></div>'
-    +(NV.tab.length>60?'<p class="hint" style="margin:6px 0 0">mostrando os 60 primeiros de '+NV.tab.length+'.</p>':'')
-    +'<p class="hint" style="margin:6px 0 0">Linha apagada é produto que não achei na Grade.</p></div>'}
-  else h+='<div class="btns" style="margin-top:7px"><button class="btn" id="hmfpdf">Ler o PDF da cotação</button></div>'
-   +'<label class="kl">Cole a cotação<textarea id="hmft" class="ta" rows="7" placeholder="Um produto por linha, com o preço no fim.">'
+    +(NV.tab.length>60?'<p class="hint" style="margin:6px 0 0">60 primeiros de '+NV.tab.length+'.</p>':'')
+    +'<p class="hint" style="margin:6px 0 0">Linha apagada: não achei na Grade.</p></div>'}
+  else h+='<label class="kl">Cole a mensagem do fornecedor<textarea id="hmft" class="ta" rows="7" placeholder="Um produto por linha, com o preço no fim.">'
    +esc((NV&&NV.txt)||'')+'</textarea></label>';
-  h+='<div class="btns"><button class="btn pri" id="hmfok">Ler a cotação</button>'
+  h+='<label class="kl">Nome do fornecedor <small>(vira o título da coluna)</small>'
+    +'<input id="hmfn" placeholder="Ex.: Hortifruti São Jorge" value="'+esc((NV&&NV.nome)||'')+'"></label>'
+   +(sug.length?'<p class="hint" style="margin:5px 0 0">Já lidos antes: '
+     +sug.map(n=>'<button class="chip" data-hmsug="'+esc(n)+'">'+esc(n)+'</button>').join(' ')+'</p>':'')
+   +'<div class="btns"><button class="btn pri" id="hmfok">Adicionar cotação</button>'
    +'<button class="btn" id="hmfcan">Cancelar</button></div></div>';
   if(HM.forns.length){
    h+='<div class="dbr" style="margin-top:9px">'+HM.forns.map(f=>'<div class="dbi"><div class="dbt"><b>'+esc(f.nome)+'</b>'
     +'<small>'+f.n+' de '+f.lidas+' linhas · '+hora(f.ts)+'</small></div>'
     +(f.sobra&&f.sobra.length?'<small style="color:var(--mut);display:block;margin-top:4px">fora da Grade: '+esc(f.sobra.join(', '))+'</small>':'')
-    +'<div class="btns" style="margin-top:6px"><button class="chip" data-hmfx="'+esc(f.id)+'">tirar</button></div></div>').join('')+'</div>'}
+    +'<div class="btns" style="margin-top:6px"><button class="chip" data-hmfx="'+esc(f.id)+'">tirar</button></div></div>').join('')+'</div>'
+   +'<div class="btns" style="margin-top:9px"><button class="btn pri" id="hmirmap">Ir para comparar <b>'+HM.forns.length+'</b> '
+   +(HM.forns.length===1?'cotação':'cotações')+'</button></div>'}
   else h+='<p class="hint" style="margin-top:7px">Nenhuma cotação ainda.</p>';
   const PN=hmPend();
   if(PN.length){
@@ -4691,30 +4738,30 @@ function hmapaDraw(){
    h+=M.map(o=>{
      const fr=HM.fora[o.cod],trava=o.semCot||o.semEmb;
      const lj=Object.keys(o.lojas||{}).sort();
-     return '<div class="hmc'+(fr?' off':'')+'">'
-      +'<div class="hmct">'
-       +'<input type="checkbox" class="hmck" data-hmok="'+esc(o.cod)+'"'+(fr?'':' checked')+(trava?' disabled':'')+'>'
-       +'<div class="hmcn"><b>'+esc((hortiPorCod(o.cod)||{}).nome||o.desc)+'</b>'
+     return '<div class="itc'+(fr?' off':'')+'">'
+      +'<div class="itct">'
+       +'<input type="checkbox" class="itck" data-hmok="'+esc(o.cod)+'"'+(fr?'':' checked')+(trava?' disabled':'')+'>'
+       +'<div class="itcn"><b>'+esc((hortiPorCod(o.cod)||{}).nome||o.desc)+'</b>'
         +'<small>'+nfmt(o.total)+' '+esc(String(o.un).toLowerCase())
         +(lj.length>1?' · '+lj.map(l=>esc(String(l).replace(/^Loja /,''))+' '+nfmt(o.lojas[l])).join(' · '):'')
         +(o.pv>0?' · venda '+R(o.pv):'')
         +(o.gcusto>0?' · hoje '+R(o.gcusto):'')+'</small></div>'
-       +'<div class="hmcm" style="color:'+hmMgCor(o.mg)+'">'+(o.mg==null?'–':nfmt(o.mg)+'%')
+       +'<div class="itcm" style="color:'+hmMgCor(o.mg)+'">'+(o.mg==null?'–':nfmt(o.mg)+'%')
         +'<small>margem</small></div>'
       +'</div>'
-      +'<div class="hmcf">'+HM.forns.map(f=>{
+      +'<div class="itcf">'+HM.forns.map(f=>{
         const c2=hmCot(f,o.cod);
         const nm='<i>'+esc(String(f.nome).slice(0,14))+'</i>';
-        if(!c2)return '<span class="hmfb vazio">'+nm+'<b>—</b></span>';
-        if(c2.pend)return '<span class="hmfb pend" data-hmpend="1">'+nm+'<b>⚠</b>'
+        if(!c2)return '<span class="itfb vazio">'+nm+'<b>—</b></span>';
+        if(c2.pend)return '<span class="itfb pend" data-hmpend="1">'+nm+'<b>⚠</b>'
          +'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em></span>';
         const ganha=o.melhor&&o.melhor.f.id===f.id,esco=o.esc&&o.esc.f.id===f.id;
-        return '<span class="hmfb'+(esco?' esc':'')+(ganha?' win':'')+'" data-hmesc="'+esc(o.cod)+'|'+esc(f.id)+'">'
+        return '<span class="itfb'+(esco?' esc':'')+(ganha?' win':'')+'" data-hmesc="'+esc(o.cod)+'|'+esc(f.id)+'">'
          +nm+'<b>'+R(c2.pcRef)+'</b>'
          +(c2.emb?'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em>':'')+'</span>'}).join('')
       +'</div>'
       +(o.semCot?'<p class="hint err" style="margin:6px 0 0">Ninguém cotou.</p>'
-        :'<div class="hmcs">'+hmSinalHTML(o)+'</div>')
+        :'<div class="itcs">'+hmSinalHTML(o)+'</div>')
       +'</div>'}).join('');
    const R2=hmResumo();
    if(R2.semCot)h+='<p class="hint err" style="margin-top:7px"><b>'+R2.semCot+'</b> item(ns) sem cotação de ninguém.</p>';
@@ -4944,22 +4991,41 @@ let PH=LS.get('phped',{loja:'',itens:[]});
 function phSalvaD(){LS.set('phped',PH)}
 function phLojaDraw(){
  const el=$('#phloja');if(!el)return;
+ try{setTimeout(phFaltaDraw,0)}catch(e){}
  if(!PH.loja&&LOJA&&LOJAS.indexOf(LOJA)>=0)PH.loja=LOJA;
  el.innerHTML='<option value="">Sem loja</option>'+LOJAS.map(l=>'<option'+(PH.loja===l?' selected':'')+'>'+esc(l)+'</option>').join('');
  el.value=PH.loja||''}
+/* o que falta aparece no alto, como na mercearia: o cartão só perde o
+   destaque quando o pedido está pronto para ir a compras */
+function phFaltaDraw(){
+ const bx=$('#phdados'),m=$('#phfalta');if(!bx||!m)return;
+ const f=[];
+ if(!PH.loja)f.push('loja');
+ const sq=PH.itens.filter(x=>!(+x.q>0)).length;
+ if(!PH.itens.length)f.push('itens');
+ else if(sq)f.push(sq+(sq===1?' quantidade':' quantidades'));
+ bx.classList.toggle('ok',!f.length);
+ m.className=f.length?'falta':'pronto';
+ m.textContent=f.length?('falta '+f.join(', ')):'✓ pronto para enviar'}
+/* um cartão por item: o nome inteiro cabe e a quantidade é a única decisão */
 function phItensDraw(){
  const el=$('#phitens');if(!el)return;
  const b=$('#phbtns'),n=PH.itens.length;
  if(b)b.hidden=!n;
+ phFaltaDraw();
  if(!n){el.innerHTML='<p class="hint" style="margin-top:9px">Busque o produto pelo nome e informe a quantidade.</p>';return}
  const sem=PH.itens.filter(x=>!(+x.q>0)).length;
- el.innerHTML='<div class="pdet" style="margin-top:9px">'
-  +PH.itens.map((it,i)=>'<div class="phli"><div class="phln"><b>'+esc(it.desc)+'</b><small>cód. '+esc(it.cod)+'</small></div>'
-   +'<input class="pq" inputmode="decimal" data-phiq="'+i+'" value="'+(+it.q>0?esc(nfmt(it.q)):'')+'" placeholder="qtd">'
-   +'<select data-phiu="'+i+'">'+HUNS.map(u=>'<option'+(u===it.un?' selected':'')+'>'+u+'</option>').join('')+'</select>'
-   +'<button class="vx" data-phix="'+i+'">✕</button></div>').join('')
-  +'<p class="hint" style="margin:8px 0 0">'+n+(n===1?' item':' itens')
-  +(sem?' · <b class="err">'+sem+' sem quantidade</b>':' · tudo com quantidade')+'</p></div>'}
+ el.innerHTML=PH.itens.map((it,i)=>{
+  const vazio=!(+it.q>0);
+  return '<div class="itc'+(vazio?' pend':'')+'">'
+   +'<div class="itct cen">'
+    +'<div class="itcn"><b>'+esc(it.desc)+'</b><small>cód. '+esc(it.cod)+'</small></div>'
+    +'<input class="pq" inputmode="decimal" data-phiq="'+i+'" value="'+(+it.q>0?esc(nfmt(it.q)):'')+'" placeholder="qtd">'
+    +'<select class="itcu" data-phiu="'+i+'">'+HUNS.map(u=>'<option'+(u===it.un?' selected':'')+'>'+u+'</option>').join('')+'</select>'
+    +'<button class="itcx" data-phix="'+i+'" title="tirar">✕</button>'
+   +'</div></div>'}).join('')
+  +'<p class="hint" style="margin:9px 0 0">'+n+(n===1?' item':' itens')
+  +(sem?' · <b class="err">'+sem+' sem quantidade</b>':' · tudo com quantidade')+'</p>'}
 async function phSalvar(){
  if(!PH.itens.length){phMsg('Nenhum item para enviar.',1);return}
  if(!PH.loja){phMsg('Escolha a loja que está pedindo.',1);const e=$('#phloja');if(e)e.focus();return}
@@ -5972,10 +6038,15 @@ $('#hmcorpo').onclick=e=>{
   const f=hmFornAdd(nome,txt||NV.txt||'',tab);
   if(tab&&NV.lay&&NV.lay.b)cotLaySet(nome,{blocos:NV.lay.b,cab:NV.lay.cab});
   HM.novo=null;HMNF=false;HMTAB=null;hmSalva();
-  HMP=HM.forns.length>1?'map':'cot';hmapaDraw();
+  HMP='cot';hmapaDraw();
   hmMsg('<b>'+esc(nome)+'</b>: <b>'+f.n+'</b> de '+f.lidas+' '+(tab?'produtos':'linhas')+' casaram com a Grade.'
-   +(f.n?(HM.forns.length>1?' Veja o passo <b>3 · Comparar</b>.':' Acrescente o próximo fornecedor.'):' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
+   +(f.n?' Acrescente o próximo fornecedor ou vá comparar.':' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
   return}
+ if(c('#hmirmap')){
+  if(!HM.forns.length){hmMsg('Acrescente ao menos uma cotação.',1);return}
+  HMP='map';hmapaDraw();
+  try{window.scrollTo({top:0,behavior:'auto'})}catch(x){window.scrollTo(0,0)}
+  hmMsg('');return}
  if(c('#hmzera')){if(!confirm('Limpar as cotações de todos os fornecedores?'))return;
   HM.forns=[];HM.escolhas={};HM.cxs={};HM.rec={};HM.feitos={};HM.novo=null;HMNF=false;
   hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
@@ -6097,7 +6168,7 @@ function hmPDFRecebe(r,quem){
   if(n2&&!n2.value.trim()){n2.focus();n2.scrollIntoView&&n2.scrollIntoView({block:'center'})}
   else{const b=$('#hmnf');b&&b.scrollIntoView&&b.scrollIntoView({block:'start'})}}catch(y){}}
 /* ---- tela da loja: loja, busca e quantidade, nada mais ---- */
-liga('#phloja','onchange',e=>{PH.loja=e.target.value;phSalvaD();phMsg('')});
+liga('#phloja','onchange',e=>{PH.loja=e.target.value;phSalvaD();phFaltaDraw();phMsg('')});
 liga('#phsalva','onclick',()=>{phSalvar()});
 liga('#phzera','onclick',()=>{
  if(!PH.itens.length)return;
@@ -6832,6 +6903,14 @@ aba('home');
 if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true);pagSync();prvSync(true);trfSync(true);hcotSync(true);hcomSync(true);hembSync(true)},1200)},800);
 try{libBadge()}catch(e){}
 try{trfBadge()}catch(e){}
+/* mostra o último tombo uma vez só: o Fábio precisa poder me dizer o que apareceu */
+try{(function(){
+ const L=LS.get('erros',[]);if(!L.length)return;
+ const u=L[L.length-1],visto=+LS.get('errovisto',0)||0;
+ if(!(u.t>visto)||Date.now()-u.t>86400000)return;
+ LS.set('errovisto',u.t);
+ barraErro('Na última vez o app travou aqui: <b>'+esc(u.m)+'</b>'+(u.x?' <small>('+esc(u.x)+')</small>':'')+' · me manda esta mensagem.');
+})()}catch(e){}
 try{PSET=PD.setor||PSET;psetAplica()}catch(e){}
 // deixa o motor do leitor de código de barras em cache, para a primeira leitura não esperar download
 setTimeout(()=>{if(navigator.onLine)carregaZX().catch(()=>{})},4000);
