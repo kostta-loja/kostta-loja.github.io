@@ -190,20 +190,21 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
  border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start;
  box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #barraerro button{flex:none;background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:50%;width:22px;height:22px;line-height:1;font-size:13px}
-.itc{border:1px solid var(--bd);border-radius:12px;padding:10px 11px;margin-top:9px;background:var(--cx)}
+.itc{display:block;width:100%;text-align:left;border:1px solid #2A2720;border-radius:16px;
+ padding:12px 13px;margin-top:9px;background:#17150F;color:#EDE7DC}
 .itc.off{opacity:.5}
-.itc.pend{border-color:var(--pri);background:rgba(249,119,7,.05)}
+.itc.pend{border-color:rgba(249,119,7,.6);background:#1C1810}
 .itct.cen{align-items:center}
 .itct .pq{width:76px;text-align:right;flex:none}
 .itcn b{overflow-wrap:anywhere}
 .itcu{flex:none;width:72px}
-.itcx{flex:none;width:30px;height:30px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--mut);line-height:1}
+.itcx{flex:none;width:30px;height:30px;border:1px solid #2A2720;border-radius:9px;background:transparent;color:#8A857A;line-height:1}
 .itct{display:flex;gap:9px;align-items:flex-start}
 .itcn{flex:1;min-width:0}
 .itcn b{display:block;font-size:14.5px;line-height:1.2}
-.itcn small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.35}
+.itcn small{display:block;color:#8A857A;font-size:11.5px;margin-top:2px;line-height:1.35}
 .itcm{flex:none;text-align:right;font-weight:800;font-size:17px;line-height:1}
-.itcm small{display:block;color:var(--mut);font-weight:600;font-size:10px;margin-top:2px}
+.itcm small{display:block;color:#8A857A;font-weight:600;font-size:10px;margin-top:2px}
 .itcf{display:flex;gap:6px;margin-top:9px}
 .itfb{flex:1;min-width:0;border:1px solid var(--bd);border-radius:9px;padding:6px 4px;text-align:center;
  cursor:pointer;background:var(--bg);display:block}
@@ -212,11 +213,11 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itfb b{display:block;font-size:14px;margin-top:1px;white-space:nowrap}
 .itfb em{display:block;font-style:normal;font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap}
 .itfb.win b{color:var(--ok)}
-.itfb.esc{border-color:var(--pri);border-width:2px;padding:5px 3px;background:var(--cx)}
+.itfb.esc{border-color:var(--pri);border-width:2px;padding:5px 3px;background:transparent}
 .itfb.esc b{font-weight:800}
 .itfb.pend b{color:var(--warn)}
 .itfb.vazio{cursor:default;opacity:.5}
-.itcs{margin-top:7px;font-size:12px}
+.itcs{margin-top:7px;font-size:12px;color:#8A857A}
 .itcs:empty{display:none}
 .phli{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
 .phli:first-child{border-top:0}
@@ -897,7 +898,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10as';
+const VER='2026.12.10at';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
