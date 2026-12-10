@@ -75,7 +75,7 @@ a.btn{color:var(--tx)}
 .sg{margin-top:10px}
 .bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--bd);margin:7px 0 4px}
 .bar i{display:block;height:100%}
-.chips{display:flex;gap:5px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips{display:flex;gap:5px;overflow-x:auto;touch-action:pan-x;padding:2px 0 6px;scrollbar-width:none}
 .chip{flex:0 0 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .chips .chip.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
 .seg{display:flex;flex-wrap:wrap;gap:3px;background:var(--soft);border-radius:13px;padding:3px;margin:2px 0 8px}
@@ -182,8 +182,31 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .trfrow .pq{width:74px;text-align:right;flex:none}
 .phl{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd)}
 .setoff{display:none!important}
-.hmck{width:19px;height:19px;accent-color:var(--pri);cursor:pointer}
+.hmck{width:21px;height:21px;accent-color:var(--pri);cursor:pointer;flex:none}
 .hmck:disabled{opacity:.35;cursor:default}
+.rolx{overflow-x:auto;touch-action:pan-x}
+.hmc{border:1px solid var(--bd);border-radius:12px;padding:10px 11px;margin-top:9px;background:var(--cx)}
+.hmc.off{opacity:.5}
+.hmct{display:flex;gap:9px;align-items:flex-start}
+.hmcn{flex:1;min-width:0}
+.hmcn b{display:block;font-size:14.5px;line-height:1.2}
+.hmcn small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px;line-height:1.35}
+.hmcm{flex:none;text-align:right;font-weight:800;font-size:17px;line-height:1}
+.hmcm small{display:block;color:var(--mut);font-weight:600;font-size:10px;margin-top:2px}
+.hmcf{display:flex;gap:6px;margin-top:9px}
+.hmfb{flex:1;min-width:0;border:1px solid var(--bd);border-radius:9px;padding:6px 4px;text-align:center;
+ cursor:pointer;background:var(--bg);display:block}
+.hmfb i{display:block;font-style:normal;font-size:10.5px;color:var(--mut);overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
+.hmfb b{display:block;font-size:14px;margin-top:1px;white-space:nowrap}
+.hmfb em{display:block;font-style:normal;font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap}
+.hmfb.win b{color:var(--ok)}
+.hmfb.esc{border-color:var(--pri);border-width:2px;padding:5px 3px;background:var(--cx)}
+.hmfb.esc b{font-weight:800}
+.hmfb.pend b{color:var(--warn)}
+.hmfb.vazio{cursor:default;opacity:.5}
+.hmcs{margin-top:7px;font-size:12px}
+.hmcs:empty{display:none}
 .phli{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
 .phli:first-child{border-top:0}
 .phln{flex:1;min-width:0}
@@ -306,7 +329,7 @@ body:not(.nohome) .tabs button.on svg{stroke:var(--pri)}
 .seg.forte .chip.on{background:var(--pri);color:var(--prit);border-color:var(--pri);box-shadow:0 3px 10px rgba(249,119,7,.3)}
 .pdok{border:1px solid var(--bd);border-left:4px solid var(--warn);background:var(--warnb);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.6;margin:8px 0}
 .pdok.bom{border-left-color:var(--ok);background:var(--okb)}
-.colg{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 8px;margin:8px 0;-webkit-overflow-scrolling:touch}
+.colg{display:flex;gap:7px;overflow-x:auto;touch-action:pan-x;padding:4px 2px 8px;margin:8px 0;-webkit-overflow-scrolling:touch}
 .colc{flex:0 0 auto;min-width:120px;max-width:190px;border:1px solid var(--bd);border-radius:11px;padding:8px;background:var(--bg)}
 .colc.on{border-color:var(--pri);box-shadow:0 0 0 1.5px var(--pri) inset}
 .colc select{width:100%;font-size:12px;padding:5px 4px;margin-bottom:5px}
@@ -339,7 +362,7 @@ body:not(.nohome) .tabs button.on svg{stroke:var(--pri)}
 .mb b{font-size:14.5px;font-weight:750}
 .mb small{font-size:11.5px;color:var(--mut);line-height:1.35}
 /* Conferir · lista unica */
-.cfc{display:flex;gap:6px;overflow-x:auto;margin:10px -2px 8px;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cfc{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;margin:10px -2px 8px;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .cfc::-webkit-scrollbar{display:none}
 .cfk{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 12px;border:1.5px solid var(--bd);border-radius:99px;background:var(--bg);color:var(--mut);font:inherit;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
 .cfk b{font-weight:800;color:var(--tx)}
@@ -841,7 +864,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10aq';
+const VER='2026.12.10ar';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4369,13 +4392,15 @@ function hmMapa(){
    trocado:!!(escId&&esc.f.id!==melhor.f.id),semCot:false,semEmb:false,
    pend:pr.length-val.length})})}
 /* item que não paga o preço de venda nasce DESMARCADO: comprar exige decisão.
-   Decide uma vez por produto — uma marcação à mão nunca é desfeita. */
+   Recalcula a cada cotação nova — o 2º fornecedor pode salvar a margem do 1º —
+   mas nunca mexe em quem o usuário marcou ou desmarcou à mão. */
 function hmAutoFora(){
- HM.auto=HM.auto||{};let n=0;
+ HM.man=HM.man||{};let n=0;
  hmMapa().forEach(o=>{
-  if(o.semCot||o.semEmb||HM.auto[o.cod])return;
-  HM.auto[o.cod]=1;
-  if(o.mg!=null&&o.mg<0){HM.fora[o.cod]=1;n++}});
+  if(o.semCot||o.semEmb||HM.man[o.cod])return;
+  const neg=(o.mg!=null&&o.mg<0);
+  if(neg&&!HM.fora[o.cod]){HM.fora[o.cod]=1;n++}
+  else if(!neg&&HM.fora[o.cod])delete HM.fora[o.cod]});
  hmSalva();
  return n}
 function hmFraciona(){
@@ -4661,35 +4686,36 @@ function hmapaDraw(){
   if(!HM.forns.length)h+='<p class="hint err">Acrescente ao menos um fornecedor no passo 2.</p>';
   else if(!M.length)h+='<p class="hint err">Sem necessidade para comparar. Volte ao passo 1.</p>';
   else{
-   h+='<p class="hint">Preço grande é por <b>unidade da Grade</b>, mesmo quando o fornecedor cotou por caixa. Menor em verde. Toque em outro preço para escolher aquele fornecedor. <b>Margem</b> é o melhor custo contra o preço de venda da Grade — quem fica negativo nasce desmarcado.</p>'
-    +'<div style="overflow-x:auto;margin-top:8px"><table class="dtab" style="min-width:100%"><tr><th></th><th>Produto</th><th>Qtd</th>'
-    +HM.forns.map(f=>'<th>'+esc(String(f.nome).slice(0,12))+'</th>').join('')+'<th>Margem</th><th>Histórico</th></tr>'
-    +M.map(o=>{
-     const fr=HM.fora[o.cod];
-     return '<tr'+(fr?' style="opacity:.45"':'')+'>'
-      +'<td style="text-align:center"><input type="checkbox" class="hmck" data-hmok="'+esc(o.cod)+'"'
-      +(fr?'':' checked')+(o.semCot||o.semEmb?' disabled':'')+'></td>'
-      +'<td><b>'+esc(o.desc)+'</b><br><small style="color:var(--mut)">'+esc(o.un)
-      +(o.pv>0?' · venda '+R(o.pv):'')+'</small></td>'
-      +'<td style="white-space:nowrap"><b>'+nfmt(o.total)+'</b>'
-       +(Object.keys(o.lojas||{}).length>1?'<br><small style="color:var(--mut);font-weight:600;font-size:11px">'
-         +Object.keys(o.lojas).sort().map(l=>esc(String(l).replace(/^Loja /,''))+' '+nfmt(o.lojas[l])).join(' · ')+'</small>':'')
-      +'</td>'
-      +HM.forns.map(f=>{const c2=hmCot(f,o.cod);
-       if(!c2)return '<td style="color:var(--mut)">—</td>';
-       if(c2.pend)return '<td data-hmpend="1" style="cursor:pointer;white-space:nowrap;color:var(--warn);font-weight:800">⚠'
-        +'<br><small style="font-weight:600;font-size:11px">'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</small></td>';
-       const ganha=o.melhor&&o.melhor.f.id===f.id,escolhido=o.esc&&o.esc.f.id===f.id;
-       return '<td data-hmesc="'+esc(o.cod)+'|'+esc(f.id)+'" style="cursor:pointer;white-space:nowrap;'
-        +(escolhido?'font-weight:800;':'')+(ganha?'color:var(--ok);':escolhido?'color:var(--warn);':'')+'">'
-        +(escolhido?'▸':'')+R(c2.pcRef)
-        +(c2.emb?'<br><small style="color:var(--mut);font-weight:600;font-size:11px">'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</small>':'')
-        +'</td>'}).join('')
-      +'<td style="white-space:nowrap;font-weight:800;color:'+hmMgCor(o.mg)+'">'
-       +(o.mg==null?'–':nfmt(o.mg)+'%')
-       +(o.gcusto>0&&o.esc?'<br><small style="color:var(--mut);font-weight:600;font-size:11px">hoje '+R(o.gcusto)+'</small>':'')
-      +'</td>'
-      +'<td>'+hmSinalHTML(o)+'</td></tr>'}).join('')+'</table></div>';
+   // um cartão por produto: tabela larga no celular vira contêiner de rolagem
+   // e engole o gesto vertical, além de cortar justo a coluna da margem
+   h+=M.map(o=>{
+     const fr=HM.fora[o.cod],trava=o.semCot||o.semEmb;
+     const lj=Object.keys(o.lojas||{}).sort();
+     return '<div class="hmc'+(fr?' off':'')+'">'
+      +'<div class="hmct">'
+       +'<input type="checkbox" class="hmck" data-hmok="'+esc(o.cod)+'"'+(fr?'':' checked')+(trava?' disabled':'')+'>'
+       +'<div class="hmcn"><b>'+esc((hortiPorCod(o.cod)||{}).nome||o.desc)+'</b>'
+        +'<small>'+nfmt(o.total)+' '+esc(String(o.un).toLowerCase())
+        +(lj.length>1?' · '+lj.map(l=>esc(String(l).replace(/^Loja /,''))+' '+nfmt(o.lojas[l])).join(' · '):'')
+        +(o.pv>0?' · venda '+R(o.pv):'')
+        +(o.gcusto>0?' · hoje '+R(o.gcusto):'')+'</small></div>'
+       +'<div class="hmcm" style="color:'+hmMgCor(o.mg)+'">'+(o.mg==null?'–':nfmt(o.mg)+'%')
+        +'<small>margem</small></div>'
+      +'</div>'
+      +'<div class="hmcf">'+HM.forns.map(f=>{
+        const c2=hmCot(f,o.cod);
+        const nm='<i>'+esc(String(f.nome).slice(0,14))+'</i>';
+        if(!c2)return '<span class="hmfb vazio">'+nm+'<b>—</b></span>';
+        if(c2.pend)return '<span class="hmfb pend" data-hmpend="1">'+nm+'<b>⚠</b>'
+         +'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em></span>';
+        const ganha=o.melhor&&o.melhor.f.id===f.id,esco=o.esc&&o.esc.f.id===f.id;
+        return '<span class="hmfb'+(esco?' esc':'')+(ganha?' win':'')+'" data-hmesc="'+esc(o.cod)+'|'+esc(f.id)+'">'
+         +nm+'<b>'+R(c2.pcRef)+'</b>'
+         +(c2.emb?'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em>':'')+'</span>'}).join('')
+      +'</div>'
+      +(o.semCot?'<p class="hint err" style="margin:6px 0 0">Ninguém cotou.</p>'
+        :'<div class="hmcs">'+hmSinalHTML(o)+'</div>')
+      +'</div>'}).join('');
    const R2=hmResumo();
    if(R2.semCot)h+='<p class="hint err" style="margin-top:7px"><b>'+R2.semCot+'</b> item(ns) sem cotação de ninguém.</p>';
    if(R2.pend)h+='<p class="hint err" style="margin-top:7px">⚠ <b>'+R2.pend+'</b> '+(R2.pend===1?'preço está':'preços estão')
@@ -5996,7 +6022,7 @@ $('#hmcorpo').onchange=e=>{const t=e.target;
  if(t.dataset&&t.dataset.hmok!=null){
   const cod=t.dataset.hmok;
   if(t.checked)delete HM.fora[cod];else HM.fora[cod]=1;
-  HM.auto=HM.auto||{};HM.auto[cod]=1;
+  HM.man=HM.man||{};HM.man[cod]=1;
   hmSalva();hmapaDraw();return}
  if(t.dataset&&t.dataset.hmemb){
   const p=String(t.dataset.hmemb).split('|'),f=HM.forns.find(x=>x.id===p[0]);
