@@ -217,6 +217,15 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itfb.esc b{font-weight:800}
 .itfb.pend b{color:var(--warn)}
 .itfb.vazio{cursor:default;opacity:.5}
+/* cores das duas trilhas: paleta da casa, sem inventar tom novo */
+#psetor .chip.on.s-merc{background:var(--pri);border-color:var(--pri);color:#14120d}
+#psetor .chip.on.s-horti{background:var(--ok);border-color:var(--ok);color:#fff}
+#psetor .chip.on.s-acougue{background:var(--bad);border-color:var(--bad);color:#fff}
+#hmpass .chip.feito{color:var(--ok);border-color:rgba(15,122,67,.45);background:rgba(15,122,67,.08)}
+#hmpass .chip.on{background:var(--pri);border-color:var(--pri);color:#14120d}
+.itcf.larga{flex-wrap:wrap}
+.itcf.larga .itfb{flex:1 1 44%;min-width:44%}
+.itcf.larga .itfb i{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 .itcs{margin-top:7px;font-size:12px;color:#8A857A}
 .itcs:empty{display:none}
 .phli{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
@@ -898,7 +907,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10at';
+const VER='2026.12.10au';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4041,7 +4050,7 @@ function hortiAcha(nome,unq){
  const L=hortiIdx();if(!L.length)return null;
  const q=H(String(nome||'').replace(/^H\s+/i,''));if(!q)return null;
  const ex=L.find(o=>H(o.nome)===q);
- if(ex)return {o:ex,como:'exato',alt:[]};
+ if(ex)return {o:ex,como:'exato',nota:1,alt:[]};
  // a unidade escrita na cotação desempata: COUVE MAÇO não é COUVE KG
  const notas=L.map(o=>({o:o,s:hortiScore(nome,o.nome)+(unq&&o.un===unq?0.08:0)})).filter(x=>x.s>0)
   .sort((a,b)=>b.s-a.s||a.o.nome.length-b.o.nome.length);
@@ -4315,7 +4324,7 @@ function cotaLeTab(tab){
    (uc&&HEMBUN.test(uc)&&cotaPeso(embTxt)>0?{un:uc,fator:cotaPeso(embTxt),ref:'KG'}:null);
   return {nome:nome,txt:nome+' '+embTxt,pc:+r.pcun||0,q:0,
    cod:a?a.o.cod:'',desc:a?a.o.nome:'',un:ref,uc:ref,emb:emb,embTxt:embTxt,
-   pcEmb:+r.pc||0,custo:a?a.o.custo:0,como:a?a.como:'',ok:!!a,usar:!!a}})}
+   pcEmb:+r.pc||0,custo:a?a.o.custo:0,como:a?a.como:'',nota:a?(+a.nota||1):0,ok:!!a,usar:!!a}})}
 function cotaLe(txt){
  return cotaLinhas(txt).map(l=>{
   const un0=hortiUn(l.nome);
@@ -4324,7 +4333,7 @@ function cotaLe(txt){
   return {nome:l.nome,txt:l.txt,pc:l.pc,q:l.q,
    cod:a?a.o.cod:'',desc:a?a.o.nome:'',un:ref,
    uc:l.uc||ref,emb:l.emb||null,
-   custo:a?a.o.custo:0,como:a?a.como:'',ok:!!a,usar:!!a}})}
+   custo:a?a.o.custo:0,como:a?a.como:'',nota:a?(+a.nota||1):0,ok:!!a,usar:!!a}})}
 /* ===== mapa de cotação: necessidade das lojas × cotações dos fornecedores ===== */
 let HM=LS.get('hmapa',{ref:'',forns:[],escolhas:{},fora:{},manual:[]}),HMP='nec',HMQ='',PHMAPA=false;
 function hmSalva(){LS.set('hmapa',HM)}
@@ -4369,17 +4378,46 @@ function hmLojas(){const s2=new Set();hmNecessidade().forEach(o=>Object.keys(o.l
 function hmFornAdd(nome,txt,tab){
  const L=(tab&&tab.length)?cotaLeTab(tab):cotaLe(txt),itens={};
  let casou=0;
+ /* CENOURA e CENOURA (MIÚDA) caem no mesmo produto da Grade. Antes a última
+    linha lida vencia calada — e a miúda, mais barata, entrava no lugar da
+    cenoura. Agora todas ficam guardadas em .op: entra a que descreve melhor
+    o produto (nota do pareamento) e, no empate, a mais barata. O que sobra
+    vira pergunta no passo 2. */
  L.forEach(x=>{if(!x.cod||!(x.pc>0))return;
-  itens[x.cod]={pc:x.pc,un:x.un,uc:x.uc||x.un,desc:x.desc};casou++;
-  // a cotação escreveu o peso da embalagem: aprende sem pedir nada
-  if(x.emb&&x.emb.fator>0&&x.emb.un===(x.uc||x.un)&&x.emb.un!==x.un&&!hembGet(nome,x.cod))
-   hembSet(nome,x.cod,x.emb.un,x.emb.fator)});
+  const o={pc:x.pc,un:x.un,uc:x.uc||x.un,desc:x.desc,nome:x.nome||x.desc,nota:+x.nota||0,emb:x.emb||null};
+  const at=itens[x.cod];
+  if(!at){itens[x.cod]={pc:o.pc,un:o.un,uc:o.uc,desc:o.desc,nome:o.nome,nota:o.nota,emb:o.emb,op:[o]};casou++;return}
+  if(at.op.some(v=>v.nome===o.nome&&v.pc===o.pc))return;
+  at.op.push(o);
+  if(o.nota>at.nota+0.001||(Math.abs(o.nota-at.nota)<=0.001&&o.pc<at.pc)){
+   at.pc=o.pc;at.un=o.un;at.uc=o.uc;at.nome=o.nome;at.nota=o.nota;at.emb=o.emb}});
+ // a cotação escreveu o peso da embalagem: aprende sem pedir nada, mas só da linha que entrou
+ Object.keys(itens).forEach(cod=>{const e=itens[cod].emb,uc=itens[cod].uc,un=itens[cod].un;
+  if(e&&e.fator>0&&e.un===uc&&e.un!==un&&!hembGet(nome,cod))hembSet(nome,cod,e.un,e.fator)});
  const f={id:hmId(),nome:nome,ts:Date.now(),itens:itens,n:casou,lidas:L.length,
   sobra:L.filter(x=>!x.cod).map(x=>x.nome).slice(0,8)};
  HM.forns.push(f);hmSalva();hmAutoFora();
  f.hist=hcotGrava(nome,itens);   // toda cotação lida vira histórico de preço
  return f}
 function hmPreco(f,cod){const it=f.itens[cod];return it?it.pc:0}
+/* produtos em que o fornecedor mandou mais de uma linha: quem escolhe é compras */
+function hmDupes(){
+ HM.dup=HM.dup||{};const r=[];
+ /* uma cotação do CEASA tem 56 produtos com mais de uma linha. Perguntar os 56
+    seria pior do que errar: só entra na pergunta o que as lojas pediram e o
+    que muda o preço — três uvas a R$ 14,29 dão na mesma, o app decide sozinho. */
+ const quer={};hmMapa().forEach(o=>{quer[o.cod]=1});
+ (HM.forns||[]).forEach(f=>Object.keys(f.itens||{}).forEach(cod=>{
+  const it=f.itens[cod];
+  if(!it||!it.op||it.op.length<2)return;
+  if(!quer[cod])return;
+  if(HM.dup[f.id+':'+cod])return;
+  const pcs=[...new Set(it.op.map(o=>+o.pc||0))];
+  if(pcs.length<2)return;
+  const mx=Math.max.apply(null,pcs),mn=Math.min.apply(null,pcs);
+  r.push({f:f,cod:cod,it:it,dif:mn>0?(mx-mn)/mn:0})}));
+ // a maior diferença de preço primeiro: é onde errar custa caro
+ return r.sort((a,b)=>b.dif-a.dif)}
 /* a cotação de um fornecedor trazida para a unidade da Grade:
    1 <uc do fornecedor> = <fator> <ref da Grade>, e o preço comparável é pc/fator */
 function hmCot(f,cod){
@@ -4645,9 +4683,20 @@ function phnavDraw(){
   +'<button class="chip'+(PHMAPA?' on':'')+'" data-phnav="map">Mapa de cotação'+(n?' <b>'+n+'</b>':'')+'</button>';
  const p=$('#ph-pedido'),m=$('#ph-mapa');
  if(p)p.hidden=PHMAPA;if(m)m.hidden=!PHMAPA}
+/* verde = etapa já cumprida, laranja = onde você está. A trilha vira status. */
+function hmPassoFeito(k){
+ try{
+  if(k==='nec')return hmNecessidade().length>0;
+  if(k==='cot')return (HM.forns||[]).length>0;
+  if(k==='map')return hmMapa().some(o=>!o.semCot&&!HM.fora[o.cod]);
+  if(k==='fra')return Object.keys(HM.cxs||{}).length>0;
+  if(k==='msg')return Object.keys(HM.feitos||{}).length>0;
+ }catch(e){}
+ return false}
 function hmDrawPassos(){
  const el=$('#hmpass');if(!el)return;
- el.innerHTML=HMPASSOS.map(x=>'<button class="chip'+(HMP===x[0]?' on':'')+'" data-hmp="'+x[0]+'">'+x[1]+'</button>').join('')}
+ el.innerHTML=HMPASSOS.map(x=>'<button class="chip'+(hmPassoFeito(x[0])?' feito':'')+(HMP===x[0]?' on':'')
+  +'" data-hmp="'+x[0]+'">'+x[1]+'</button>').join('')}
 function hmapaDraw(){
  phnavDraw();
  const el=$('#hmcorpo');if(!el)return;
@@ -4708,9 +4757,19 @@ function hmapaDraw(){
     +'<small>'+f.n+' de '+f.lidas+' linhas · '+hora(f.ts)+'</small></div>'
     +(f.sobra&&f.sobra.length?'<small style="color:var(--mut);display:block;margin-top:4px">fora da Grade: '+esc(f.sobra.join(', '))+'</small>':'')
     +'<div class="btns" style="margin-top:6px"><button class="chip" data-hmfx="'+esc(f.id)+'">tirar</button></div></div>').join('')+'</div>'
-   +'<div class="btns" style="margin-top:9px"><button class="btn pri" id="hmirmap">Ir para comparar <b>'+HM.forns.length+'</b> '
-   +(HM.forns.length===1?'cotação':'cotações')+'</button></div>'}
+}
   else h+='<p class="hint" style="margin-top:7px">Nenhuma cotação ainda.</p>';
+  const DP=hmDupes();
+  if(DP.length){
+   h+='<div class="shsec" style="margin-top:11px">MESMO PRODUTO, MAIS DE UMA LINHA ('+DP.length+')</div>'
+    +DP.map(d=>{const g=hortiPorCod(d.cod);
+     return '<div class="itc">'
+      +'<div class="itct"><div class="itcn"><b>'+esc((g&&g.nome)||d.it.desc)+'</b>'
+      +'<small>'+esc(d.f.nome)+'</small></div></div>'
+      +'<div class="itcf larga">'+d.it.op.slice(0,3).map((o,i)=>
+        '<button class="itfb'+(o.nome===d.it.nome&&o.pc===d.it.pc?' esc':'')+'" data-hmdup="'
+        +esc(d.f.id)+'|'+esc(d.cod)+'|'+i+'"><i>'+esc(o.nome)+'</i><b>'+R(o.pc)+'</b>'
+        +'<em>'+esc(H(o.uc||'').toLowerCase())+'</em></button>').join('')+'</div></div>'}).join('')}
   const PN=hmPend();
   if(PN.length){
    h+='<div class="shsec" style="margin-top:11px">EMBALAGEM A CONFIRMAR ('+PN.length+')</div>'
@@ -4724,6 +4783,10 @@ function hmapaDraw(){
       +'" placeholder="?">'
       +'<span style="white-space:nowrap">'+esc(String(p.ref).toLowerCase())+'</span></div></div>').join('');
    if(PN.some(p=>p.sug>0))h+='<p class="hint" style="margin-top:6px">Os campos já preenchidos vieram da cotação ou de outro fornecedor. Confira antes de seguir.</p>'}
+  // seguir é a última coisa da tela: primeiro o que ainda precisa de decisão
+  if(HM.forns.length)
+   h+='<div class="btns" style="margin-top:11px"><button class="btn pri" id="hmirmap">Ir para comparar&nbsp;<b>'
+    +HM.forns.length+'</b>&nbsp;'+(HM.forns.length===1?'cotação':'cotações')+'</button></div>';
   const dias=[...new Set(HCOT.map(x=>x.data))].length;
   if(dias)h+='<p class="hint" style="margin-top:9px">Histórico: <b>'+HCOT.length+'</b> cotações de <b>'
    +[...new Set(HCOT.map(x=>x.cod))].length+'</b> produtos em <b>'+dias+'</b> '+(dias===1?'dia':'dias')
@@ -4967,7 +5030,7 @@ async function pdfReler(t){
 /* --- tela do hortifruti --- */
 function psetorDraw(){
  const el=$('#psetor');if(!el)return;
- el.innerHTML=Object.keys(HSET).map(k=>'<button class="chip'+(PSET===k?' on':'')+'" data-pset="'+k+'">'+HSET[k][0]+'</button>').join('')}
+ el.innerHTML=Object.keys(HSET).map(k=>'<button class="chip s-'+k+(PSET===k?' on':'')+'" data-pset="'+k+'">'+HSET[k][0]+'</button>').join('')}
 function psetAplica(){
  const horti=PSET==='horti',aco=PSET==='acougue';
  const mostra=(sel,v)=>{const e=$(sel);if(e)e.hidden=!v};
@@ -6043,6 +6106,18 @@ $('#hmcorpo').onclick=e=>{
   hmMsg('<b>'+esc(nome)+'</b>: <b>'+f.n+'</b> de '+f.lidas+' '+(tab?'produtos':'linhas')+' casaram com a Grade.'
    +(f.n?' Acrescente o próximo fornecedor ou vá comparar.':' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
   return}
+ {const b=c('[data-hmdup]');
+  if(b){const p=String(b.dataset.hmdup).split('|'),f=(HM.forns||[]).find(x=>x.id===p[0]);
+   const it=f&&f.itens[p[1]],o=it&&it.op&&it.op[+p[2]];
+   if(!o)return;
+   it.pc=o.pc;it.un=o.un;it.uc=o.uc;it.nome=o.nome;it.nota=o.nota;it.emb=o.emb;
+   HM.dup=HM.dup||{};HM.dup[f.id+':'+p[1]]=1;
+   if(o.emb&&o.emb.fator>0&&o.emb.un===o.uc&&o.emb.un!==o.un)hembSet(f.nome,p[1],o.emb.un,o.emb.fator);
+   hmSalva();hmAutoFora();hmapaDraw();
+   const resta=hmDupes().length;
+   hmMsg('<b>'+esc(o.nome)+'</b> entrou na cotação de '+esc(f.nome)+'.'
+    +(resta?' Falta'+(resta===1?'':'m')+' <b>'+resta+'</b>.':''));
+   return}}
  if(c('#hmirmap')){
   if(!HM.forns.length){hmMsg('Acrescente ao menos uma cotação.',1);return}
   HMP='map';hmapaDraw();
