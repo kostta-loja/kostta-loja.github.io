@@ -182,6 +182,8 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .trfrow .pq{width:74px;text-align:right;flex:none}
 .phl{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd)}
 .setoff{display:none!important}
+.hmck{width:19px;height:19px;accent-color:var(--pri);cursor:pointer}
+.hmck:disabled{opacity:.35;cursor:default}
 .phli{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
 .phli:first-child{border-top:0}
 .phln{flex:1;min-width:0}
@@ -839,7 +841,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.09am';
+const VER='2026.12.10ao';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -3989,7 +3991,93 @@ function hortiAcha(nome,unq){
  return {o:top.o,como:top.s>=0.999?'exato':top.s>=0.66?'provável':'parecido',
   nota:top.s,alt:notas.slice(1,4).filter(x=>x.s>=0.34).map(x=>x.o)}}
 /* --- a cotação chega por WhatsApp ou em PDF: os dois viram o mesmo texto --- */
-async function cotaPDF(f){
+/* ===================== LAYOUT DE COTAÇÃO EM PDF =====================
+   Uma lista de preços não é uma nota fiscal: o CEASA imprime três tabelas
+   lado a lado na mesma página, e um texto corrido mistura as três. O que
+   resolve é achar as FRONTEIRAS VERTICAIS dos blocos pelo cabeçalho, e
+   dentro de cada bloco ler pela forma: nome, embalagem, preço da embalagem
+   e preço por unidade — o último número da linha é sempre o por unidade.
+   O layout fica guardado por fornecedor, para páginas sem cabeçalho e para
+   as próximas leituras.                                                    */
+const COTCAB={PRODUTO:'nome',PRODUTOS:'nome',DESCRICAO:'nome',DESCRICOES:'nome',ITEM:'nome',
+ ITENS:'nome',MERCADORIA:'nome',PRODUCTO:'nome',
+ PESO:'emb',MEDIDA:'emb',EMB:'emb',EMBALAGEM:'emb',UNIDADE:'emb',UNID:'emb',UND:'emb',UN:'emb',
+ PRECO:'pc',VALOR:'pc',VLR:'pc',CUSTO:'pc',PRECOS:'pc'};
+/* agrupa por y com tolerância: no PDF do VVM a mesma linha vem em dois y */
+function cotaVis(P,tol){
+ const T=tol||2.6,S=P.slice().sort((a,b)=>b.y-a.y),L=[];
+ S.forEach(s=>{
+  const u=L[L.length-1];
+  if(u&&Math.abs(u.y-s.y)<=T){u.its.push(s);u.y=(u.y*u.n+s.y)/(u.n+1);u.n++}
+  else L.push({y:s.y,n:1,its:[s]})});
+ L.forEach(l=>l.its.sort((a,b)=>a.x-b.x));
+ return L}
+/* junta palavras vizinhas numa célula: "PREÇO KG" é uma só */
+function cotaCels(its,folga){
+ const F=folga||6,C=[];
+ its.forEach(s=>{
+  const u=C[C.length-1],x1=s.x+(s.w||0);
+  if(u&&s.x-u.x1<=F){u.t+=' '+s.t;u.x1=x1}
+  else C.push({x0:s.x,x1:x1,t:s.t})});
+ return C}
+function cotaPapel(t){
+ const w=H(t).replace(/[^A-Z ]/g,' ').split(/\s+/).filter(Boolean);
+ for(const x of w)if(COTCAB[x])return COTCAB[x];
+ return ''}
+/* fronteiras verticais: um cabeçalho com "PRODUTOS" repetido é uma página de blocos */
+function cotaBlocos(V){
+ let cab=null;
+ V.forEach((l,i)=>{
+  const C=cotaCels(l.its);
+  if(C.length<2)return;
+  const nomes=C.filter(c=>cotaPapel(c.t)==='nome');
+  if(!nomes.length)return;
+  if(!C.some(c=>cotaPapel(c.t)==='pc'))return;
+  if(!cab||nomes.length>cab.nomes.length)cab={i:i,cels:C,nomes:nomes}});
+ if(!cab)return null;
+ const B=[];
+ cab.nomes.forEach(nc=>{
+  const antes=cab.cels.filter(c=>c.x1<=nc.x0);
+  const x0=antes.length?antes[antes.length-1].x1+2:0;
+  B.push({x0:x0,x1:1e9})});
+ for(let i=0;i<B.length-1;i++)B[i].x1=B[i+1].x0;
+ return {i:cab.i,blocos:B,cab:cab.cels.map(c=>c.t).join(' ')}}
+const ehNum=t=>/^R?\$?\s*-?[\d.]*\d(?:,\d+)?$/.test(String(t).trim())&&/\d/.test(t);
+/* dentro do bloco: nome, embalagem, e os números — o último é o por unidade */
+function cotaDoBloco(its,b){
+ const dentro=its.filter(s=>s.x>=b.x0&&s.x<b.x1);
+ if(!dentro.length)return null;
+ const C=cotaCels(dentro);
+ if(!C.length)return null;
+ const nome=C[0].t.trim();
+ if(!nome||ehNum(nome))return null;
+ const resto=C.slice(1);
+ const nums=[],txt=[];
+ resto.forEach(c=>{
+  const t=c.t.trim();
+  if(/^(R\$|\$|=)$/.test(t))return;          // cifrão solto não é embalagem
+  (ehNum(t)?nums:txt).push(t)});
+ if(!nums.length)return null;
+ const pcun=num(nums[nums.length-1].replace(/R\$/g,''));
+ const pc=nums.length>1?num(nums[nums.length-2].replace(/R\$/g,'')):pcun;
+ return {nome:nome,emb:txt.join(' ').trim(),pc:pc,pcun:pcun}}
+function cotaTab(V,blocos,iCab){
+ const out=[];
+ V.forEach((l,i)=>{
+  if(i<=iCab)return;
+  blocos.forEach(b=>{const r=cotaDoBloco(l.its,b);
+   if(r&&r.pcun>0)out.push(r)})});
+ return out}
+/* layout guardado por fornecedor, para páginas sem cabeçalho e leituras futuras */
+let COTLAY=LS.get('cotlay',{}),COTLAYUL=null;
+function r2lay(){return COTLAYUL}
+function cotLayKey(nome){return H(String(nome||'').trim()).slice(0,40)||'(sem nome)'}
+function cotLayGet(nome){return COTLAY[cotLayKey(nome)]||null}
+function cotLaySet(nome,lay){
+ if(!lay||!lay.blocos||!lay.blocos.length)return;
+ COTLAY[cotLayKey(nome)]={blocos:lay.blocos,cab:lay.cab||'',ts:Date.now()};
+ LS.set('cotlay',COTLAY)}
+async function cotaPDF(f,fornDica){
  const lib=await pdfLib();
  const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
  const linhas=[],pgs=[];
@@ -4004,7 +4092,24 @@ async function cotaPDF(f){
  if(!linhas.length)throw new Error('este PDF não tem texto: parece foto ou digitalização');
  let nome='';
  try{const cnpj=achaCNPJ(pgs[0]);nome=achaForn(pgs[0],cnpj)||''}catch(e){}
- return {txt:linhas.join('\n'),nome:nome,n:linhas.length}}
+ // numa lista de preços o cabeçalho da tabela engana o reconhecedor de fornecedor
+ if(nome&&cotaPapel(nome))nome='';
+ // leitura por layout: o cabeçalho de qualquer página serve para todas
+ let lay=null,tab=[];
+ const vis=pgs.map(P=>cotaVis(P));
+ vis.forEach(V=>{if(!lay){const b=cotaBlocos(V);if(b)lay=b}});
+ const quem=String(fornDica||'').trim()||nome;
+ const salvo=cotLayGet(quem);
+ if(!lay&&salvo)lay={i:-1,blocos:salvo.blocos,cab:salvo.cab};
+ if(lay){
+  vis.forEach(V=>{
+   const aqui=cotaBlocos(V);
+   tab=tab.concat(cotaTab(V,lay.blocos,aqui?aqui.i:-1))});
+  COTLAYUL={blocos:lay.blocos,cab:lay.cab};
+  if(quem)cotLaySet(quem,lay)}
+ else COTLAYUL=null;
+ return {txt:linhas.join('\n'),nome:nome,n:linhas.length,tab:tab,
+  lay:lay?{blocos:lay.blocos.length,cab:lay.cab}:null}}
 /* ===== unidade: a cotação vem na unidade do fornecedor, a Grade tem a dela ===== */
 const HUNMAP={KG:'KG',K:'KG',QUILO:'KG',UN:'UN',UND:'UN',UNID:'UN',CX:'CX',CAIXA:'CX',
  SC:'SC',SACO:'SC',SACA:'SC',PCT:'PCT',PACOTE:'PCT',FD:'FD',FARDO:'FD',
@@ -4077,9 +4182,12 @@ function cotaLinhas(txt){
  const out=[];
  String(txt||'').split(/\r?\n/).forEach(l0=>{
   // tira carimbo do WhatsApp: [06/12/2026 08:12] Fulano:  ou  06/12/2026 08:12 - Fulano:
-  let l=l0.replace(/^\s*\[?\d{1,2}\/\d{1,2}\/\d{2,4}[,\s]+\d{1,2}:\d{2}(:\d{2})?\s*(\]|-)?\s*/,'')
-          .replace(/^\s*[^:\n]{1,35}:\s+/,'')
-          .replace(/[*_~`]/g,'').replace(/^\s*[-•·—>]+\s*/,'').trim();
+  let l=l0.replace(/^\s*\[?\d{1,2}\/\d{1,2}\/\d{2,4}[,\s]+\d{1,2}:\d{2}(:\d{2})?\s*(\]|-)?\s*/,'');
+  // o nome do remetente só sai quando o que sobra ainda tem uma palavra:
+  // em lista "Batata especial 25kg: 120" o que vem antes dos dois pontos É o produto
+  const semQuem=l.replace(/^\s*[^:\n]{1,35}:\s+/,'');
+  if(semQuem!==l&&/[A-Za-zÀ-ÿ]{3,}/.test(semQuem))l=semQuem;
+  l=l.replace(/[*_~`]/g,'').replace(/^\s*[-•·—>]+\s*/,'').trim();
   if(!l||l.length<3)return;
   if(fora.test(l)&&!/\d/.test(l))return;
   if(/^\d{1,2}\/\d{1,2}/.test(l)&&l.length<14)return;
@@ -4102,6 +4210,23 @@ function cotaLinhas(txt){
   if(!emb&&HEMBUN.test(uc)){const pe=cotaPeso(resto);if(pe>0)emb={un:uc,fator:pe,ref:'KG'}}
   out.push({txt:l,nome:resto,pc:pc,q:q,uc:uc,emb:emb})});
  return out}
+/* a tabela que veio do layout entra sem passar pelas heurísticas de texto:
+   nome, embalagem e preços já vêm separados, então o casamento é direto */
+function cotaLeTab(tab){
+ return (tab||[]).map(r=>{
+  const nome=String(r.nome||'').trim();
+  const embTxt=String(r.emb||'').trim();
+  const un0=hortiUn(nome+' '+embTxt);
+  const uc=cotaUnTok(embTxt)||cotaUnNome(embTxt)||cotaUnNome(nome)||'';
+  const a=hortiAcha(nome,uc||un0);
+  const ref=a?a.o.un:un0;
+  // o preço por unidade do próprio fornecedor é o que vale: a embalagem fica
+  // como informação, e o fator sai dela quando as unidades diferem
+  const emb=cotaEmb(embTxt)||cotaEmb(nome)||
+   (uc&&HEMBUN.test(uc)&&cotaPeso(embTxt)>0?{un:uc,fator:cotaPeso(embTxt),ref:'KG'}:null);
+  return {nome:nome,txt:nome+' '+embTxt,pc:+r.pcun||0,q:0,
+   cod:a?a.o.cod:'',desc:a?a.o.nome:'',un:ref,uc:ref,emb:emb,embTxt:embTxt,
+   pcEmb:+r.pc||0,custo:a?a.o.custo:0,como:a?a.como:'',ok:!!a,usar:!!a}})}
 function cotaLe(txt){
  return cotaLinhas(txt).map(l=>{
   const un0=hortiUn(l.nome);
@@ -4152,8 +4277,8 @@ function hmNecessidade(){
 function hmLojas(){const s2=new Set();hmNecessidade().forEach(o=>Object.keys(o.lojas).forEach(l=>s2.add(l)));
  return [...s2].sort((a,b)=>a.localeCompare(b))}
 /* 2 — cada fornecedor vira uma coluna de preços */
-function hmFornAdd(nome,txt){
- const L=cotaLe(txt),itens={};
+function hmFornAdd(nome,txt,tab){
+ const L=(tab&&tab.length)?cotaLeTab(tab):cotaLe(txt),itens={};
  let casou=0;
  L.forEach(x=>{if(!x.cod||!(x.pc>0))return;
   itens[x.cod]={pc:x.pc,un:x.un,uc:x.uc||x.un,desc:x.desc};casou++;
@@ -4162,7 +4287,7 @@ function hmFornAdd(nome,txt){
    hembSet(nome,x.cod,x.emb.un,x.emb.fator)});
  const f={id:hmId(),nome:nome,ts:Date.now(),itens:itens,n:casou,lidas:L.length,
   sobra:L.filter(x=>!x.cod).map(x=>x.nome).slice(0,8)};
- HM.forns.push(f);hmSalva();
+ HM.forns.push(f);hmSalva();hmAutoFora();
  f.hist=hcotGrava(nome,itens);   // toda cotação lida vira histórico de preço
  return f}
 function hmPreco(f,cod){const it=f.itens[cod];return it?it.pc:0}
@@ -4177,6 +4302,17 @@ function hmCot(f,cod){
  const e=hembGet(f.nome,cod),fa=e&&e.un===uc?+e.fator||0:0;
  if(!(fa>0))return {pc:it.pc,uc:uc,ref:ref,fator:0,pcRef:0,pend:true,emb:true,sug:hembSug(cod,uc)};
  return {pc:it.pc,uc:uc,ref:ref,fator:fa,pcRef:Math.round(it.pc/fa*10000)/10000,pend:false,emb:true}}
+/* margem bruta do item: o custo cotado contra o preço de venda da Grade */
+function hmMargem(cod,custo){
+ const g=hortiPorCod(cod);
+ const pv=g?+g.pv||0:0;
+ if(!(pv>0)||!(custo>0))return {pv:pv,mg:null,gc:g?+g.custo||0:0};
+ return {pv:pv,mg:Math.round((1-custo/pv)*1000)/10,gc:g?+g.custo||0:0}}
+function hmMgCor(mg){
+ if(mg==null)return 'var(--mut)';
+ if(mg<0)return 'var(--bad)';
+ if(mg<20)return 'var(--warn)';
+ return 'var(--ok)'}
 /* o que falta para poder comparar: embalagem sem fator */
 function hmPend(){
  const out=[];
@@ -4202,10 +4338,22 @@ function hmMapa(){
   const melhor=ord[0],pior=ord[ord.length-1];
   const escId=HM.escolhas[o.cod];
   const esc=escId?(val.find(x=>x.f.id===escId)||melhor):melhor;
+  const mm=hmMargem(o.cod,esc.c.pcRef);
   return Object.assign({},o,{pr:pr,melhor:melhor,pior:pior,esc:esc,
    eco:Math.round((pior.c.pcRef-melhor.c.pcRef)*o.total*100)/100,
+   pv:mm.pv,mg:mm.mg,gcusto:mm.gc,
    trocado:!!(escId&&esc.f.id!==melhor.f.id),semCot:false,semEmb:false,
    pend:pr.length-val.length})})}
+/* item que não paga o preço de venda nasce DESMARCADO: comprar exige decisão.
+   Decide uma vez por produto — uma marcação à mão nunca é desfeita. */
+function hmAutoFora(){
+ HM.auto=HM.auto||{};let n=0;
+ hmMapa().forEach(o=>{
+  if(o.semCot||o.semEmb||HM.auto[o.cod])return;
+  HM.auto[o.cod]=1;
+  if(o.mg!=null&&o.mg<0){HM.fora[o.cod]=1;n++}});
+ hmSalva();
+ return n}
 function hmFraciona(){
  const M=hmMapa(),G2=new Map();
  M.forEach(o=>{if(o.semCot||o.semEmb||HM.fora[o.cod]||!o.esc)return;
@@ -4467,14 +4615,20 @@ function hmapaDraw(){
   if(!HM.forns.length)h+='<p class="hint err">Acrescente ao menos um fornecedor no passo 2.</p>';
   else if(!M.length)h+='<p class="hint err">Sem necessidade para comparar. Volte ao passo 1.</p>';
   else{
-   h+='<p class="hint">Preço grande é sempre por <b>unidade da Grade</b>, mesmo quando o fornecedor cotou por caixa — é o único jeito de comparar. Menor em verde. Toque em outro preço para escolher aquele fornecedor mesmo não sendo o mais barato: frete e pedido mínimo não aparecem aqui.</p>'
-    +'<div style="overflow-x:auto;margin-top:8px"><table class="dtab" style="min-width:100%"><tr><th>Produto</th><th>Qtd</th>'
-    +HM.forns.map(f=>'<th>'+esc(String(f.nome).slice(0,12))+'</th>').join('')+'<th>Histórico</th></tr>'
+   h+='<p class="hint">Preço grande é por <b>unidade da Grade</b>, mesmo quando o fornecedor cotou por caixa. Menor em verde. Toque em outro preço para escolher aquele fornecedor. <b>Margem</b> é o melhor custo contra o preço de venda da Grade — quem fica negativo nasce desmarcado.</p>'
+    +'<div style="overflow-x:auto;margin-top:8px"><table class="dtab" style="min-width:100%"><tr><th></th><th>Produto</th><th>Qtd</th>'
+    +HM.forns.map(f=>'<th>'+esc(String(f.nome).slice(0,12))+'</th>').join('')+'<th>Margem</th><th>Histórico</th></tr>'
     +M.map(o=>{
      const fr=HM.fora[o.cod];
-     return '<tr'+(fr?' style="opacity:.45"':'')+'><td><b>'+esc(o.desc)+'</b><br><small style="color:var(--mut)">'+esc(o.un)
-      +' · <span data-hmfora="'+esc(o.cod)+'" style="text-decoration:underline">'+(fr?'incluir':'tirar')+'</span></small></td>'
-      +'<td>'+nfmt(o.total)+'</td>'
+     return '<tr'+(fr?' style="opacity:.45"':'')+'>'
+      +'<td style="text-align:center"><input type="checkbox" class="hmck" data-hmok="'+esc(o.cod)+'"'
+      +(fr?'':' checked')+(o.semCot||o.semEmb?' disabled':'')+'></td>'
+      +'<td><b>'+esc(o.desc)+'</b><br><small style="color:var(--mut)">'+esc(o.un)
+      +(o.pv>0?' · venda '+R(o.pv):'')+'</small></td>'
+      +'<td style="white-space:nowrap"><b>'+nfmt(o.total)+'</b>'
+       +(Object.keys(o.lojas||{}).length>1?'<br><small style="color:var(--mut);font-weight:600;font-size:11px">'
+         +Object.keys(o.lojas).sort().map(l=>esc(String(l).replace(/^Loja /,''))+' '+nfmt(o.lojas[l])).join(' · ')+'</small>':'')
+      +'</td>'
       +HM.forns.map(f=>{const c2=hmCot(f,o.cod);
        if(!c2)return '<td style="color:var(--mut)">—</td>';
        if(c2.pend)return '<td data-hmpend="1" style="cursor:pointer;white-space:nowrap;color:var(--warn);font-weight:800">⚠'
@@ -4485,12 +4639,27 @@ function hmapaDraw(){
         +(escolhido?'▸':'')+R(c2.pcRef)
         +(c2.emb?'<br><small style="color:var(--mut);font-weight:600;font-size:11px">'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</small>':'')
         +'</td>'}).join('')
+      +'<td style="white-space:nowrap;font-weight:800;color:'+hmMgCor(o.mg)+'">'
+       +(o.mg==null?'–':nfmt(o.mg)+'%')
+       +(o.gcusto>0&&o.esc?'<br><small style="color:var(--mut);font-weight:600;font-size:11px">hoje '+R(o.gcusto)+'</small>':'')
+      +'</td>'
       +'<td>'+hmSinalHTML(o)+'</td></tr>'}).join('')+'</table></div>';
    const R2=hmResumo();
    if(R2.semCot)h+='<p class="hint err" style="margin-top:7px"><b>'+R2.semCot+'</b> item(ns) sem cotação de ninguém.</p>';
    if(R2.pend)h+='<p class="hint err" style="margin-top:7px">⚠ <b>'+R2.pend+'</b> '+(R2.pend===1?'preço está':'preços estão')
     +' por embalagem sem o peso confirmado e ficaram fora da comparação. '
-    +'<button class="chip" id="hmirpend">Confirmar agora</button></p>'}
+    +'<button class="chip" id="hmirpend">Confirmar agora</button></p>';
+   const neg=M.filter(o=>o.mg!=null&&o.mg<0),semPV=M.filter(o=>!o.semCot&&!o.semEmb&&!(o.pv>0));
+   if(neg.length)h+='<p class="hint err" style="margin-top:7px"><b>'+neg.length+'</b> '
+    +(neg.length===1?'produto não paga':'produtos não pagam')+' o preço de venda da Grade e '
+    +(neg.length===1?'nasceu desmarcado':'nasceram desmarcados')+': '
+    +esc(neg.slice(0,4).map(o=>o.desc).join(', '))+(neg.length>4?'…':'')
+    +'. Marque mesmo assim se for compra de necessidade.</p>';
+   if(semPV.length)h+='<p class="hint" style="margin-top:6px"><b>'+semPV.length+'</b> '
+    +(semPV.length===1?'produto está':'produtos estão')+' sem preço de venda na Grade, então não dá para calcular a margem.</p>';
+   const mk=M.filter(o=>!HM.fora[o.cod]&&!o.semCot&&!o.semEmb).length;
+   h+='<p class="hint" style="margin-top:6px"><b>'+mk+'</b> de <b>'+M.length+'</b> marcados para comprar. '
+    +'<button class="chip" id="hmtodos">Marcar todos</button> <button class="chip" id="hmnenhum">Desmarcar todos</button></p>'}
  }
  else if(HMP==='fra'){
   const F=hmFraciona(),R2=hmResumo();
@@ -5686,13 +5855,19 @@ $('#hmcorpo').onclick=e=>{
   if(!nome){hmMsg('Escreva o nome do fornecedor.',1);return}
   if(!txt){hmMsg('Cole a cotação dele.',1);return}
   if(!hortiIdx().length){hmMsg('A Grade carregada não tem produtos com o prefixo <b>H</b>.',1);return}
-  const f=hmFornAdd(nome,txt);
+  const f=hmFornAdd(nome,txt,HMTAB);
+  if(HMTAB&&r2lay())cotLaySet(nome,r2lay());
+  HMTAB=null;
   HMP=HM.forns.length>1?'map':'cot';hmapaDraw();
   hmMsg('<b>'+esc(nome)+'</b>: '+f.n+' de '+f.lidas+' linhas casaram com a Grade.'+(f.n?'':' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
   return}
  if(c('#hmzera')){if(!confirm('Limpar as cotações de todos os fornecedores?'))return;
   HM.forns=[];HM.escolhas={};HM.cxs={};HM.rec={};HM.feitos={};hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
  {const t=c('[data-hmtrf]');if(t){hmTrfGera(t.dataset.hmtrf);return}}
+ if(c('#hmtodos')){hmMapa().forEach(o=>{if(!o.semCot&&!o.semEmb){delete HM.fora[o.cod];HM.auto[o.cod]=1}});
+  hmSalva();hmapaDraw();hmMsg('Todos marcados.');return}
+ if(c('#hmnenhum')){HM.auto=HM.auto||{};hmMapa().forEach(o=>{HM.fora[o.cod]=1;HM.auto[o.cod]=1});
+  hmSalva();hmapaDraw();hmMsg('Todos desmarcados.');return}
  if(c('#hmirpend')){HMP='cot';presLimpa();hmapaDraw();
   hmMsg('Confirme o peso das embalagens marcadas abaixo.');return}
  if(c('[data-hmpend]')){HMP='cot';presLimpa();hmapaDraw();
@@ -5721,10 +5896,16 @@ $('#hmcorpo').onclick=e=>{
   (async()=>{try{await navigator.clipboard.writeText(t);hmMsg('Mapa copiado.')}
    catch(x){hmMsg('Não consegui copiar. Use o botão de mandar.',1)}})();return}};
 $('#hmcorpo').oninput=e=>{const t=e.target;
+ if(t.id==='hmft'){HMTAB=null;return}   // editou o texto: vale o texto, não a tabela do PDF
  if(t.id==='hmq'){HMQ=t.value;hmBusca();return}
  if(t.id==='hmref'){HM.ref=t.value;hmSalva()}};
 /* embalagem e nº de caixas só valem no change: redesenhar a cada tecla tira o foco */
 $('#hmcorpo').onchange=e=>{const t=e.target;
+ if(t.dataset&&t.dataset.hmok!=null){
+  const cod=t.dataset.hmok;
+  if(t.checked)delete HM.fora[cod];else HM.fora[cod]=1;
+  HM.auto=HM.auto||{};HM.auto[cod]=1;
+  hmSalva();hmapaDraw();return}
  if(t.dataset&&t.dataset.hmemb){
   const p=String(t.dataset.hmemb).split('|'),f=HM.forns.find(x=>x.id===p[0]);
   if(!f)return;
@@ -5777,7 +5958,7 @@ $('#psetor').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pset]'
  PSET=k;LS.set('pset',PSET);psetAplica();pmsg('')};
 const liga=(sel,ev,fn)=>{const e=$(sel);if(e)e[ev]=fn};
 liga('#phcan','onclick',()=>{const b=$('#ph-cot');if(b)b.hidden=true});
-let PHPDFALVO='';
+let PHPDFALVO='',HMTAB=null;
 /* ---- tela da loja: loja, busca e quantidade, nada mais ---- */
 liga('#phloja','onchange',e=>{PH.loja=e.target.value;phSalvaD();phMsg('')});
 liga('#phsalva','onclick',()=>{phSalvar()});
@@ -5802,15 +5983,18 @@ $('#phfp').onchange=async e=>{
  const diz=(t,er)=>alvo==='mapa'?hmMsg(t,er):phMsg(t,er);
  diz('Lendo o PDF da cotação…');
  let r;
- try{r=await cotaPDF(f)}
+ const dica=alvo==='mapa'?((($('#hmfn')||{}).value||'').trim()):'';
+ try{r=await cotaPDF(f,dica)}
  catch(x){diz('Não consegui ler o PDF: '+esc(x.message)+'. Dá para copiar o texto e colar na caixa.',1);return}
  if(alvo==='mapa'){
   const bx=$('#hmnf');if(bx)bx.hidden=false;
   const ta=$('#hmft');if(ta)ta.value=r.txt;
   const nm=$('#hmfn');if(nm&&!nm.value.trim()&&r.nome)nm.value=r.nome;
-  const prev=cotaLe(r.txt),ok=prev.filter(x=>x.cod&&x.pc>0).length;
-  hmMsg('PDF lido: <b>'+r.n+'</b> linhas'+(r.nome?' · fornecedor <b>'+esc(r.nome)+'</b>':'')
-   +' · <b>'+ok+'</b> com produto e preço reconhecidos. Confira a caixa e toque em <b>Ler a cotação</b>.',!ok);
+  HMTAB=(r.tab&&r.tab.length)?r.tab:null;
+  const prev=HMTAB?cotaLeTab(HMTAB):cotaLe(r.txt),ok=prev.filter(x=>x.cod&&x.pc>0).length;
+  hmMsg('PDF lido: <b>'+(HMTAB?HMTAB.length:r.n)+'</b> '+(HMTAB?'produtos':'linhas')
+   +(r.lay?' · layout de <b>'+r.lay.blocos+'</b> '+(r.lay.blocos===1?'bloco':'blocos')+' reconhecido':'')
+   +' · <b>'+ok+'</b> casaram com a Grade. Confira e toque em <b>Ler a cotação</b>.',!ok);
   try{($('#hmft')||{}).scrollIntoView&&$('#hmft').scrollIntoView({block:'center'})}catch(y){}
   return}
  const b=$('#ph-cot');if(b)b.hidden=false;
