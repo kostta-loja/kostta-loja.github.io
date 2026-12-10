@@ -841,7 +841,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10ap';
+const VER='2026.12.10aq';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4071,13 +4071,16 @@ function cotaTab(V,blocos,iCab){
    if(r&&r.pcun>0)out.push(r)})});
  return out}
 /* layout guardado por fornecedor, para páginas sem cabeçalho e leituras futuras */
-let COTLAY=LS.get('cotlay',{}),COTLAYUL=null;
-function r2lay(){return COTLAYUL}
+let COTLAY=LS.get('cotlay',{});
 function cotLayKey(nome){return H(String(nome||'').trim()).slice(0,40)||'(sem nome)'}
 function cotLayGet(nome){return COTLAY[cotLayKey(nome)]||null}
+/* fornecedores cujo layout o app já aprendeu: viram atalho de um toque */
+function cotLayNomes(){
+ return Object.keys(COTLAY).sort((a,b)=>(COTLAY[b].ts||0)-(COTLAY[a].ts||0))
+  .map(k=>COTLAY[k].nome||k)}
 function cotLaySet(nome,lay){
  if(!lay||!lay.blocos||!lay.blocos.length)return;
- COTLAY[cotLayKey(nome)]={blocos:lay.blocos,cab:lay.cab||'',ts:Date.now()};
+ COTLAY[cotLayKey(nome)]={nome:String(nome||'').trim(),blocos:lay.blocos,cab:lay.cab||'',ts:Date.now()};
  LS.set('cotlay',COTLAY)}
 async function cotaPDF(f,fornDica){
  const lib=await pdfLib();
@@ -4107,15 +4110,14 @@ async function cotaPDF(f,fornDica){
   vis.forEach(V=>{
    const aqui=cotaBlocos(V);
    tab=tab.concat(cotaTab(V,lay.blocos,aqui?aqui.i:-1))});
-  COTLAYUL={blocos:lay.blocos,cab:lay.cab};
   if(quem)cotLaySet(quem,lay)}
- else COTLAYUL=null;
  // marcas de documento fiscal: servem para não confundir pedido com cotação
  const topo=H(linhas.slice(0,30).join(' '));
  const nota=/NOTA FISCAL|DANFE|DUPLICATA|PEDIDO DE COMPRA|NUMERO DO PEDIDO|CHAVE DE ACESSO|N FE/.test(topo)
   ||/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(linhas.slice(0,30).join(' '));
+ // blocos = quantos (para mostrar), b = as fronteiras (para guardar o layout)
  return {txt:linhas.join('\n'),nome:nome,n:linhas.length,tab:tab,nota:nota,
-  lay:lay?{blocos:lay.blocos.length,cab:lay.cab}:null}}
+  lay:lay?{blocos:lay.blocos.length,b:lay.blocos,cab:lay.cab}:null}}
 /* Um PDF que chega pelo compartilhamento pode ser pedido de mercearia ou cotação
    de hortifruti. Os dois se distinguem pela estrutura: a cotação tem cabeçalho
    PRODUTO/PESO/PREÇO e dezenas de linhas de preço; o pedido traz CNPJ e marcas de
@@ -4573,7 +4575,9 @@ function phnavDraw(){
  const el=$('#phnav');if(!el)return;
  const n=hmNecessidade().length;
  el.innerHTML='<button class="chip'+(PHMAPA?'':' on')+'" data-phnav="ped">Pedido da loja</button>'
-  +'<button class="chip'+(PHMAPA?' on':'')+'" data-phnav="map">Mapa de cotação'+(n?' <b>'+n+'</b>':'')+'</button>'}
+  +'<button class="chip'+(PHMAPA?' on':'')+'" data-phnav="map">Mapa de cotação'+(n?' <b>'+n+'</b>':'')+'</button>';
+ const p=$('#ph-pedido'),m=$('#ph-mapa');
+ if(p)p.hidden=PHMAPA;if(m)m.hidden=!PHMAPA}
 function hmDrawPassos(){
  const el=$('#hmpass');if(!el)return;
  el.innerHTML=HMPASSOS.map(x=>'<button class="chip'+(HMP===x[0]?' on':'')+'" data-hmp="'+x[0]+'">'+x[1]+'</button>').join('')}
@@ -4604,10 +4608,30 @@ function hmapaDraw(){
   h+='<p class="hint">Cole a cotação de cada fornecedor. Cada um vira uma coluna para comparar.</p>';
   h+='<div class="btns" style="margin-top:7px"><button class="btn pri" id="hmnovof">Acrescentar fornecedor</button>'
    +(HM.forns.length?'<button class="btn" id="hmzera">Limpar as cotações</button>':'')+'</div>';
-  h+='<div id="hmnf" hidden><label class="kl">Nome do fornecedor<input id="hmfn" placeholder="Ex.: Hortifruti São Jorge"></label>'
-   +'<div class="btns" style="margin-top:7px"><button class="btn" id="hmfpdf">Ler o PDF da cotação</button></div>'
-   +'<label class="kl">Cole a cotação, ou confira o que veio do PDF<textarea id="hmft" class="ta" rows="7" placeholder="Um produto por linha, com o preço no fim."></textarea></label>'
-   +'<div class="btns"><button class="btn pri" id="hmfok">Ler a cotação</button><button class="btn" id="hmfcan">Cancelar</button></div></div>';
+  // o que foi lido fica em HM.novo: redesenhar a tela não apaga mais
+  const NV=HM.novo||null,abreNV=!!NV||HMNF;
+  const sug=cotLayNomes().filter(n=>!HM.forns.some(f=>H(f.nome)===H(n))).slice(0,5);
+  h+='<div id="hmnf"'+(abreNV?'':' hidden')+'>'
+   +'<label class="kl">Nome do fornecedor<input id="hmfn" placeholder="Ex.: Hortifruti São Jorge" value="'+esc((NV&&NV.nome)||'')+'"></label>'
+   +(sug.length?'<p class="hint" style="margin:5px 0 0">Já lidos antes: '
+     +sug.map(n=>'<button class="chip" data-hmsug="'+esc(n)+'">'+esc(n)+'</button>').join(' ')+'</p>':'');
+  if(NV&&NV.tab&&NV.tab.length){
+   const pv=cotaLeTab(NV.tab),okn=pv.filter(x=>x.cod&&x.pc>0).length;
+   h+='<div class="pdet" style="margin-top:8px"><b>'+NV.tab.length+'</b> produtos lidos do PDF'
+    +(NV.lay?' · layout de '+NV.lay.blocos+' '+(NV.lay.blocos===1?'bloco':'blocos'):'')
+    +' · <b>'+okn+'</b> casaram com a Grade'
+    +'<div style="max-height:190px;overflow:auto;margin-top:7px">'
+    +'<table class="dtab" style="min-width:100%"><tr><th>Produto</th><th>Emb.</th><th>Preço</th></tr>'
+    +NV.tab.slice(0,60).map((x,i)=>'<tr'+(pv[i]&&pv[i].cod?'':' style="opacity:.5"')+'><td>'+esc(x.nome)+'</td>'
+      +'<td><small>'+esc(x.emb||'')+'</small></td><td style="white-space:nowrap">'+R(x.pcun)+'</td></tr>').join('')
+    +'</table></div>'
+    +(NV.tab.length>60?'<p class="hint" style="margin:6px 0 0">mostrando os 60 primeiros de '+NV.tab.length+'.</p>':'')
+    +'<p class="hint" style="margin:6px 0 0">Linha apagada é produto que não achei na Grade.</p></div>'}
+  else h+='<div class="btns" style="margin-top:7px"><button class="btn" id="hmfpdf">Ler o PDF da cotação</button></div>'
+   +'<label class="kl">Cole a cotação<textarea id="hmft" class="ta" rows="7" placeholder="Um produto por linha, com o preço no fim.">'
+   +esc((NV&&NV.txt)||'')+'</textarea></label>';
+  h+='<div class="btns"><button class="btn pri" id="hmfok">Ler a cotação</button>'
+   +'<button class="btn" id="hmfcan">Cancelar</button></div></div>';
   if(HM.forns.length){
    h+='<div class="dbr" style="margin-top:9px">'+HM.forns.map(f=>'<div class="dbi"><div class="dbt"><b>'+esc(f.nome)+'</b>'
     +'<small>'+f.n+' de '+f.lidas+' linhas · '+hora(f.ts)+'</small></div>'
@@ -4885,7 +4909,7 @@ function psetAplica(){
   .forEach(sel=>{const e=$(sel);if(e)e.classList.toggle('setoff',horti)});
  PD.setor=PSET;
  psetorDraw();pdsalva();
- if(horti){phLojaDraw();phItensDraw()}
+ if(horti){phnavDraw();phLojaDraw();phItensDraw()}
  pddraw();
  if(horti)hmapaDraw()}
 function phMsg(t,e){pmsg(t,e)}
@@ -5890,9 +5914,7 @@ async function trfSync(silencioso){
 /* --- eventos do mapa de cotação --- */
 $('#phnav').onclick=e=>{const b=e.target.closest?e.target.closest('[data-phnav]'):null;if(!b)return;
  PHMAPA=b.dataset.phnav==='map';
- const p=$('#ph-pedido'),m=$('#ph-mapa');
- if(p)p.hidden=PHMAPA;if(m)m.hidden=!PHMAPA;
- presLimpa();hmapaDraw();pmsg('')};
+ presLimpa();phnavDraw();hmapaDraw();pmsg('')};
 $('#hmpass').onclick=e=>{const b=e.target.closest?e.target.closest('[data-hmp]'):null;if(!b)return;
  HMP=b.dataset.hmp;presLimpa();hmapaDraw();hmMsg('')};
 $('#hmcorpo').onclick=e=>{
@@ -5905,23 +5927,32 @@ $('#hmcorpo').onclick=e=>{
  if(c('#hmadd')){const b=$('#hmaddbx');if(b){b.hidden=!b.hidden;
   if(!b.hidden)setTimeout(()=>{const q=$('#hmq');if(q)q.focus()},60);else{HMQ='';presLimpa()}}return}
  if(c('#hmmanx')){HM.manual=[];hmSalva();hmapaDraw();hmMsg('Itens acrescentados na mão foram tirados.');return}
- if(c('#hmnovof')){const b=$('#hmnf');if(b){b.hidden=!b.hidden;
-  if(!b.hidden)setTimeout(()=>{const n=$('#hmfn');if(n)n.focus()},60)}return}
+ if(c('#hmnovof')){HMNF=!HMNF;if(!HMNF){HM.novo=null;hmSalva()}hmapaDraw();
+  if(HMNF)setTimeout(()=>{const n=$('#hmfn');if(n)n.focus()},60);return}
  if(c('#hmfpdf')){PHPDFALVO='mapa';const f=$('#phfp');if(f){f.value='';f.click()}return}
- if(c('#hmfcan')){const b=$('#hmnf');if(b)b.hidden=true;return}
+ if(c('#hmfcan')){HMNF=false;HM.novo=null;hmSalva();hmapaDraw();hmMsg('');return}
+ {const sg=c('[data-hmsug]');if(sg){
+   HM.novo=HM.novo||{nome:'',txt:'',tab:null};HM.novo.nome=sg.dataset.hmsug;hmSalva();
+   const n=$('#hmfn');if(n)n.value=sg.dataset.hmsug;
+   hmMsg('Fornecedor: <b>'+esc(sg.dataset.hmsug)+'</b>.');return}}
  if(c('#hmfok')){
-  const nome=(($('#hmfn')||{}).value||'').trim(),txt=(($('#hmft')||{}).value||'').trim();
-  if(!nome){hmMsg('Escreva o nome do fornecedor.',1);return}
-  if(!txt){hmMsg('Cole a cotação dele.',1);return}
+  const NV=HM.novo||{};
+  const nome=(($('#hmfn')||{}).value||NV.nome||'').trim();
+  const tab=NV.tab&&NV.tab.length?NV.tab:null;
+  const txt=tab?'':((($('#hmft')||{}).value||NV.txt||'').trim());
+  if(!nome){hmMsg('Escreva o nome do fornecedor.',1);const n=$('#hmfn');if(n)n.focus();return}
+  if(!tab&&!txt){hmMsg('Cole a cotação dele, ou leia o PDF.',1);return}
   if(!hortiIdx().length){hmMsg('A Grade carregada não tem produtos com o prefixo <b>H</b>.',1);return}
-  const f=hmFornAdd(nome,txt,HMTAB);
-  if(HMTAB&&r2lay())cotLaySet(nome,r2lay());
-  HMTAB=null;
+  const f=hmFornAdd(nome,txt||NV.txt||'',tab);
+  if(tab&&NV.lay&&NV.lay.b)cotLaySet(nome,{blocos:NV.lay.b,cab:NV.lay.cab});
+  HM.novo=null;HMNF=false;HMTAB=null;hmSalva();
   HMP=HM.forns.length>1?'map':'cot';hmapaDraw();
-  hmMsg('<b>'+esc(nome)+'</b>: '+f.n+' de '+f.lidas+' linhas casaram com a Grade.'+(f.n?'':' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
+  hmMsg('<b>'+esc(nome)+'</b>: <b>'+f.n+'</b> de '+f.lidas+' '+(tab?'produtos':'linhas')+' casaram com a Grade.'
+   +(f.n?(HM.forns.length>1?' Veja o passo <b>3 · Comparar</b>.':' Acrescente o próximo fornecedor.'):' Confira se a cotação tem preço no fim de cada linha.'),!f.n);
   return}
  if(c('#hmzera')){if(!confirm('Limpar as cotações de todos os fornecedores?'))return;
-  HM.forns=[];HM.escolhas={};HM.cxs={};HM.rec={};HM.feitos={};hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
+  HM.forns=[];HM.escolhas={};HM.cxs={};HM.rec={};HM.feitos={};HM.novo=null;HMNF=false;
+  hmSalva();hmapaDraw();hmMsg('Cotações limpas.');return}
  {const t=c('[data-hmtrf]');if(t){hmTrfGera(t.dataset.hmtrf);return}}
  if(c('#hmtodos')){hmMapa().forEach(o=>{if(!o.semCot&&!o.semEmb){delete HM.fora[o.cod];HM.auto[o.cod]=1}});
   hmSalva();hmapaDraw();hmMsg('Todos marcados.');return}
@@ -5956,7 +5987,8 @@ $('#hmcorpo').onclick=e=>{
   (async()=>{try{await navigator.clipboard.writeText(t);hmMsg('Mapa copiado.')}
    catch(x){hmMsg('Não consegui copiar. Use o botão de mandar.',1)}})();return}};
 $('#hmcorpo').oninput=e=>{const t=e.target;
- if(t.id==='hmft'){HMTAB=null;return}   // editou o texto: vale o texto, não a tabela do PDF
+ if(t.id==='hmft'){HM.novo=HM.novo||{nome:'',tab:null};HM.novo.tab=null;HM.novo.txt=t.value;hmSalva();HMTAB=null;return}
+ if(t.id==='hmfn'){HM.novo=HM.novo||{txt:'',tab:null};HM.novo.nome=t.value;hmSalva();return}
  if(t.id==='hmq'){HMQ=t.value;hmBusca();return}
  if(t.id==='hmref'){HM.ref=t.value;hmSalva()}};
 /* embalagem e nº de caixas só valem no change: redesenhar a cada tecla tira o foco */
@@ -6018,23 +6050,26 @@ $('#psetor').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pset]'
  PSET=k;LS.set('pset',PSET);psetAplica();pmsg('')};
 const liga=(sel,ev,fn)=>{const e=$(sel);if(e)e[ev]=fn};
 liga('#phcan','onclick',()=>{const b=$('#ph-cot');if(b)b.hidden=true});
-let PHPDFALVO='',HMTAB=null;
+let PHPDFALVO='',HMTAB=null,HMNF=false;
 /* leva a cotação lida para o passo 2 do mapa, venha do botão ou do compartilhamento */
-function hmPDFRecebe(r){
- PSET='horti';try{psetAplica()}catch(e){}
+function hmPDFRecebe(r,quem){
+ // guarda no estado: a partir daqui redesenhar a tela não perde a cotação
+ HM.novo={nome:String(quem||r.nome||'').trim(),txt:r.txt||'',
+  tab:(r.tab&&r.tab.length)?r.tab:null,lay:r.lay||null,ts:Date.now()};
+ hmSalva();
+ HMNF=true;PSET='horti';try{psetAplica()}catch(e){}
  PHMAPA=true;HMP='cot';try{phnavDraw()}catch(e){}
  hmapaDraw();
- const bx=$('#hmnf');if(bx)bx.hidden=false;
- const ta=$('#hmft');if(ta)ta.value=r.txt;
- const nm=$('#hmfn');if(nm&&!nm.value.trim()&&r.nome)nm.value=r.nome;
- HMTAB=(r.tab&&r.tab.length)?r.tab:null;
- const prev=HMTAB?cotaLeTab(HMTAB):cotaLe(r.txt),ok=prev.filter(x=>x.cod&&x.pc>0).length;
- hmMsg('Cotação lida: <b>'+(HMTAB?HMTAB.length:r.n)+'</b> '+(HMTAB?'produtos':'linhas')
+ const prev=HM.novo.tab?cotaLeTab(HM.novo.tab):cotaLe(HM.novo.txt);
+ const ok=prev.filter(x=>x.cod&&x.pc>0).length;
+ hmMsg('Cotação lida: <b>'+(HM.novo.tab?HM.novo.tab.length:r.n)+'</b> '+(HM.novo.tab?'produtos':'linhas')
   +(r.lay?' · layout de <b>'+r.lay.blocos+'</b> '+(r.lay.blocos===1?'bloco':'blocos')+' reconhecido':'')
-  +' · <b>'+ok+'</b> casaram com a Grade. Escreva o nome do fornecedor e toque em <b>Ler a cotação</b>.'
-  +' <button class="chip" id="hmerrado">Não era cotação, é pedido de mercearia</button>',!ok);
- try{const n2=$('#hmfn');if(n2&&!n2.value.trim())n2.focus();
-  else if(ta&&ta.scrollIntoView)ta.scrollIntoView({block:'center'})}catch(y){}}
+  +' · <b>'+ok+'</b> casaram com a Grade.'
+  +(HM.novo.nome?' Confira e toque em <b>Ler a cotação</b>.':' <b>Diga de quem é</b> e toque em Ler a cotação.')
+  +' <button class="chip" id="hmerrado">É pedido de mercearia</button>',!ok);
+ try{const n2=$('#hmfn');
+  if(n2&&!n2.value.trim()){n2.focus();n2.scrollIntoView&&n2.scrollIntoView({block:'center'})}
+  else{const b=$('#hmnf');b&&b.scrollIntoView&&b.scrollIntoView({block:'start'})}}catch(y){}}
 /* ---- tela da loja: loja, busca e quantidade, nada mais ---- */
 liga('#phloja','onchange',e=>{PH.loja=e.target.value;phSalvaD();phMsg('')});
 liga('#phsalva','onclick',()=>{phSalvar()});
@@ -6067,7 +6102,7 @@ $('#phfp').onchange=async e=>{
   const bx=$('#hmnf');if(bx)bx.hidden=false;
   const ta=$('#hmft');if(ta)ta.value=r.txt;
   const nm=$('#hmfn');if(nm&&!nm.value.trim()&&r.nome)nm.value=r.nome;
-  hmPDFRecebe(r);
+  hmPDFRecebe(r,dica);
   return}
  const b=$('#ph-cot');if(b)b.hidden=false;
  const t=$('#phtxt');if(t)t.value=r.txt;
