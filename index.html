@@ -841,7 +841,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10ao';
+const VER='2026.12.10ap';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4060,7 +4060,9 @@ function cotaDoBloco(its,b){
  if(!nums.length)return null;
  const pcun=num(nums[nums.length-1].replace(/R\$/g,''));
  const pc=nums.length>1?num(nums[nums.length-2].replace(/R\$/g,'')):pcun;
- return {nome:nome,emb:txt.join(' ').trim(),pc:pc,pcun:pcun}}
+ // nn conta as células numéricas da linha: uma cotação tem 1 ou 2 (preço da
+ // embalagem e por unidade); um pedido tem 3 ou mais (qtd × unitário = total)
+ return {nome:nome,emb:txt.join(' ').trim(),pc:pc,pcun:pcun,nn:nums.length}}
 function cotaTab(V,blocos,iCab){
  const out=[];
  V.forEach((l,i)=>{
@@ -4108,8 +4110,28 @@ async function cotaPDF(f,fornDica){
   COTLAYUL={blocos:lay.blocos,cab:lay.cab};
   if(quem)cotLaySet(quem,lay)}
  else COTLAYUL=null;
- return {txt:linhas.join('\n'),nome:nome,n:linhas.length,tab:tab,
+ // marcas de documento fiscal: servem para não confundir pedido com cotação
+ const topo=H(linhas.slice(0,30).join(' '));
+ const nota=/NOTA FISCAL|DANFE|DUPLICATA|PEDIDO DE COMPRA|NUMERO DO PEDIDO|CHAVE DE ACESSO|N FE/.test(topo)
+  ||/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(linhas.slice(0,30).join(' '));
+ return {txt:linhas.join('\n'),nome:nome,n:linhas.length,tab:tab,nota:nota,
   lay:lay?{blocos:lay.blocos.length,cab:lay.cab}:null}}
+/* Um PDF que chega pelo compartilhamento pode ser pedido de mercearia ou cotação
+   de hortifruti. Os dois se distinguem pela estrutura: a cotação tem cabeçalho
+   PRODUTO/PESO/PREÇO e dezenas de linhas de preço; o pedido traz CNPJ e marcas de
+   nota. Quando os dois sinais aparecem juntos, quem decide é a pessoa. */
+async function pdfTipo(f){
+ let r=null;
+ try{r=await cotaPDF(f)}catch(e){return {t:'ped',r:null}}
+ const n=r&&r.tab?r.tab.length:0;
+ if(n<5)return {t:'ped',r:r};
+ // quantos números tem a linha típica: a mediana separa cotação de pedido
+ const N=r.tab.map(x=>x.nn||0).sort((a,b)=>a-b),med=N[Math.floor(N.length/2)];
+ r.nn=med;
+ // 3+ números por linha é quantidade × unitário = total: documento de pedido
+ if(med>=3)return {t:'ped',r:r};
+ if(r.nota)return {t:'?',r:r};
+ return {t:'cot',r:r}}
 /* ===== unidade: a cotação vem na unidade do fornecedor, a Grade tem a dela ===== */
 const HUNMAP={KG:'KG',K:'KG',QUILO:'KG',UN:'UN',UND:'UN',UNID:'UN',CX:'CX',CAIXA:'CX',
  SC:'SC',SACO:'SC',SACA:'SC',PCT:'PCT',PACOTE:'PCT',FD:'FD',FARDO:'FD',
@@ -4807,6 +4829,43 @@ function hmPedDet(p,j,stk){
   +(ts.length?'<button class="chip" data-phtrf="1">ver transferências</button>':'')
   +'<button class="chip" data-px="'+j+'">excluir</button></div></div>';
  return s}
+/* ===== para onde vai um PDF que chega de fora =====
+   Pedido de mercearia e cotação de hortifruti usam leitores diferentes. O app
+   reconhece pela estrutura do documento; quando os dois sinais aparecem, pergunta.
+   E, acertando ou não, sempre deixa à mão o caminho para o outro leitor. */
+let PDFVEIO=null;
+async function pdfEntra(f,nome){
+ PDFVEIO=f;
+ pmsg('Lendo <b>'+esc(nome||f.name||'o PDF')+'</b>…');
+ let q;
+ try{q=await pdfTipo(f)}catch(e){q={t:'ped',r:null}}
+ if(q.t==='cot'&&q.r){hmPDFRecebe(q.r);return}
+ if(q.t==='?'){
+  pmsg('Recebi <b>'+esc(nome||f.name||'o PDF')+'</b>. Ele tem jeito de tabela de preços e também marcas de documento fiscal — me diga o que é:'
+   +'<div class="btns" style="margin-top:7px">'
+   +'<button class="btn pri" data-pdfe="cot">Cotação de hortifruti</button>'
+   +'<button class="btn" data-pdfe="ped">Pedido de mercearia</button></div>');
+  return}
+ PSET='merc';try{psetAplica()}catch(e){}
+ const bt=$('#pm-import');if(bt)bt.click();
+ await pdPDF(f);
+ // o leitor de pedido não achou nada: talvez seja cotação
+ setTimeout(()=>{try{
+  if(PD.itens&&PD.itens.length)return;
+  const m=$('#pmsg');if(!m)return;
+  m.innerHTML+=' <button class="chip" data-pdfe="cot">É cotação de hortifruti</button>'}catch(e){}},400)}
+async function pdfReler(t){
+ const f=PDFVEIO;if(!f){pmsg('O arquivo não está mais na memória. Compartilhe de novo.',1);return}
+ if(t==='cot'){
+  pmsg('Lendo como cotação de hortifruti…');
+  let r=null;try{r=await cotaPDF(f)}catch(e){}
+  if(!r||!r.tab||!r.tab.length){
+   PSET='horti';try{psetAplica()}catch(e){}
+   hmMsg('Li o PDF mas não achei a tabela de preços: ele precisa de um cabeçalho com <b>produto</b> e <b>preço</b>. Dá para copiar o texto e colar na caixa.',1);return}
+  hmPDFRecebe(r);return}
+ PSET='merc';try{psetAplica()}catch(e){}
+ const bt=$('#pm-import');if(bt)bt.click();
+ await pdPDF(f)}
 /* --- tela do hortifruti --- */
 function psetorDraw(){
  const el=$('#psetor');if(!el)return;
@@ -5868,6 +5927,7 @@ $('#hmcorpo').onclick=e=>{
   hmSalva();hmapaDraw();hmMsg('Todos marcados.');return}
  if(c('#hmnenhum')){HM.auto=HM.auto||{};hmMapa().forEach(o=>{HM.fora[o.cod]=1;HM.auto[o.cod]=1});
   hmSalva();hmapaDraw();hmMsg('Todos desmarcados.');return}
+ if(c('#hmerrado')){pdfReler('ped');return}
  if(c('#hmirpend')){HMP='cot';presLimpa();hmapaDraw();
   hmMsg('Confirme o peso das embalagens marcadas abaixo.');return}
  if(c('[data-hmpend]')){HMP='cot';presLimpa();hmapaDraw();
@@ -5959,6 +6019,22 @@ $('#psetor').onclick=e=>{const b=e.target.closest?e.target.closest('[data-pset]'
 const liga=(sel,ev,fn)=>{const e=$(sel);if(e)e[ev]=fn};
 liga('#phcan','onclick',()=>{const b=$('#ph-cot');if(b)b.hidden=true});
 let PHPDFALVO='',HMTAB=null;
+/* leva a cotação lida para o passo 2 do mapa, venha do botão ou do compartilhamento */
+function hmPDFRecebe(r){
+ PSET='horti';try{psetAplica()}catch(e){}
+ PHMAPA=true;HMP='cot';try{phnavDraw()}catch(e){}
+ hmapaDraw();
+ const bx=$('#hmnf');if(bx)bx.hidden=false;
+ const ta=$('#hmft');if(ta)ta.value=r.txt;
+ const nm=$('#hmfn');if(nm&&!nm.value.trim()&&r.nome)nm.value=r.nome;
+ HMTAB=(r.tab&&r.tab.length)?r.tab:null;
+ const prev=HMTAB?cotaLeTab(HMTAB):cotaLe(r.txt),ok=prev.filter(x=>x.cod&&x.pc>0).length;
+ hmMsg('Cotação lida: <b>'+(HMTAB?HMTAB.length:r.n)+'</b> '+(HMTAB?'produtos':'linhas')
+  +(r.lay?' · layout de <b>'+r.lay.blocos+'</b> '+(r.lay.blocos===1?'bloco':'blocos')+' reconhecido':'')
+  +' · <b>'+ok+'</b> casaram com a Grade. Escreva o nome do fornecedor e toque em <b>Ler a cotação</b>.'
+  +' <button class="chip" id="hmerrado">Não era cotação, é pedido de mercearia</button>',!ok);
+ try{const n2=$('#hmfn');if(n2&&!n2.value.trim())n2.focus();
+  else if(ta&&ta.scrollIntoView)ta.scrollIntoView({block:'center'})}catch(y){}}
 /* ---- tela da loja: loja, busca e quantidade, nada mais ---- */
 liga('#phloja','onchange',e=>{PH.loja=e.target.value;phSalvaD();phMsg('')});
 liga('#phsalva','onclick',()=>{phSalvar()});
@@ -5984,18 +6060,14 @@ $('#phfp').onchange=async e=>{
  diz('Lendo o PDF da cotação…');
  let r;
  const dica=alvo==='mapa'?((($('#hmfn')||{}).value||'').trim()):'';
+ PDFVEIO=f;
  try{r=await cotaPDF(f,dica)}
  catch(x){diz('Não consegui ler o PDF: '+esc(x.message)+'. Dá para copiar o texto e colar na caixa.',1);return}
  if(alvo==='mapa'){
   const bx=$('#hmnf');if(bx)bx.hidden=false;
   const ta=$('#hmft');if(ta)ta.value=r.txt;
   const nm=$('#hmfn');if(nm&&!nm.value.trim()&&r.nome)nm.value=r.nome;
-  HMTAB=(r.tab&&r.tab.length)?r.tab:null;
-  const prev=HMTAB?cotaLeTab(HMTAB):cotaLe(r.txt),ok=prev.filter(x=>x.cod&&x.pc>0).length;
-  hmMsg('PDF lido: <b>'+(HMTAB?HMTAB.length:r.n)+'</b> '+(HMTAB?'produtos':'linhas')
-   +(r.lay?' · layout de <b>'+r.lay.blocos+'</b> '+(r.lay.blocos===1?'bloco':'blocos')+' reconhecido':'')
-   +' · <b>'+ok+'</b> casaram com a Grade. Confira e toque em <b>Ler a cotação</b>.',!ok);
-  try{($('#hmft')||{}).scrollIntoView&&$('#hmft').scrollIntoView({block:'center'})}catch(y){}
+  hmPDFRecebe(r);
   return}
  const b=$('#ph-cot');if(b)b.hidden=false;
  const t=$('#phtxt');if(t)t.value=r.txt;
@@ -6290,7 +6362,7 @@ $('#pmsg').onchange=e=>{const i=e.target.dataset.pk;if(i==null||!PLAST||!PLAST.t
  m.innerHTML=pdColDraw()+'<p class="hint">'+PLAST.itens.length+' itens com estas colunas.</p>'
   +'<div class="btns"><button class="btn pri" data-play="1">Salvar o layout</button><button class="btn" data-pvolta="1">Aplicar e voltar</button></div>'};
 $('#pfoto').onclick=()=>{pmsg('Escolha a imagem…');$('#pfi').click()};
-$('#pfp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdPDF(f)};
+$('#pfp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pdfEntra(f,f.name)};
 $('#pfi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){const d=$('#pp-txt');if(d)d.hidden=false;pdFoto(f)}};
 $('#psalva').onclick=pdSalva;$('#pesp').onclick=()=>pdShare(-1);$('#pcsv').onclick=pdCSV;
 $('#pzera').onclick=()=>{if(!PD.itens.length)return;PD.itens=[];PD.ok=false;PBQ={};pdsalva();pddraw();pmsg('Itens apagados.')};
@@ -6369,6 +6441,8 @@ $('#phist').onclick=e=>{
  if(dl){const i=achaPed(dl.dataset.pdel);
   if(i>=0&&confirm('Apagar o pedido de '+(PED[i].forn||'sem fornecedor')+'? Ele ainda não foi enviado para a nuvem.')){PED.splice(i,1);PDET='';LS.set('pedidos',PED);pddraw();pmsg('Pedido apagado deste aparelho.')}
   return}
+ {const pe=e.target.closest?e.target.closest('[data-pdfe]'):null;
+  if(pe){pdfReler(pe.dataset.pdfe);return}}
  const ah=e.target.closest?e.target.closest('[data-phedit],[data-phtrf]'):null;
  if(ah&&ah.dataset.phtrf){aba('trf');return}
  if(ah&&ah.dataset.phedit){
@@ -6710,10 +6784,10 @@ setTimeout(()=>{if(navigator.onLine)carregaZX().catch(()=>{})},4000);
  const nome=decodeURIComponent(r.headers.get('x-nome')||'pedido.pdf'),b=await r.blob();
  const f=new File([b],nome,{type:b.type||'application/pdf'});
  aba('ped');
- const bt=$('#pm-import');if(bt)bt.click();
  try{window.scrollTo(0,0)}catch(e){}
- if(/\.pdf$/i.test(nome)||b.type==='application/pdf')await pdPDF(f);
- else if(/\.csv$/i.test(nome))await pdCSVin(f);
+ if(/\.pdf$/i.test(nome)||b.type==='application/pdf'){await pdfEntra(f,nome);return}
+ const bt=$('#pm-import');if(bt)bt.click();
+ if(/\.csv$/i.test(nome))await pdCSVin(f);
  else if(/^image\//.test(b.type))await pdFoto(f);
  else pmsg('Recebi "'+esc(nome)+'", mas só sei ler PDF, CSV e foto.',1)}
 catch(e){}})();
