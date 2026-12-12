@@ -131,7 +131,7 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .ft .mais{font-size:22px;font-weight:300;color:var(--pri);line-height:1}
 .ft .tag{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:7px;background:rgba(0,0,0,.62);color:#fff;font-size:10.5px;font-weight:700}
 .ft .vx{position:absolute;right:5px;top:5px;background:rgba(0,0,0,.62);color:#fff;border:0;border-radius:50%;width:24px;height:24px;line-height:1}
-.ftw{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);margin-top:6px}
+.ftw{display:block;font-size:12px;color:var(--mut);margin-top:6px;line-height:1.4}
 .ftok{color:#2E7D32;font-weight:700}
 .avs{margin:8px 0 2px;padding:11px 13px;border:1px solid rgba(249,119,7,.55);background:rgba(249,119,7,.08);border-radius:13px}
 .avs b{display:block;font-size:13.5px;font-weight:750;color:var(--pri)}
@@ -195,6 +195,9 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itc.off{opacity:.5}
 .itc.pend{border-color:rgba(249,119,7,.6);background:#1C1810}
 .itct.cen{align-items:center}
+.qvl{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:0 0 9px;font-size:13px}
+.qvl span{white-space:nowrap;color:var(--mut)}
+.qvl .pq{flex:none;width:80px;text-align:right}
 .itcq{display:flex;gap:8px;align-items:center;margin-top:9px;font-size:12.5px;color:#8A857A}
 .itcq .pq{width:66px;text-align:right;flex:none}
 .itcq select{flex:1;min-width:0}
@@ -917,7 +920,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.12aw';
+const VER='2026.12.12ay';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -2500,7 +2503,15 @@ const PRVACAO={
  troca:['Troca com o fornecedor','c-warn'],
  transf:['Transferência','c-warn'],
  baixa:['Retirada de circulação','c-bad']};
-const PRVRES={vendido:['Vendido','c-ok'],trocado:['Trocado','c-ok'],transferido:['Transferido','c-ok'],perdido:['Perda','c-bad']};
+const PRVRES={vendido:['Vendido','c-ok'],parcial:['Vendido em parte','c-warn'],trocado:['Trocado','c-ok'],transferido:['Transferido','c-ok'],perdido:['Perda','c-bad']};
+/* Parte do lote costuma sair enquanto o registro espera a data: 15 unidades
+   registradas, 8 vendidas até o dia 30, só 7 viraram perda. Sem isso o app
+   contava as 15 como perda e escondia o que o trabalho salvou. */
+function prvQV(o){
+ if(o.qv!=null&&o.qv!=='')return Math.max(0,Math.min(+o.qv||0,+o.q||0));
+ return o.res==='perdido'?0:(+o.q||0)}
+function prvSalvo(o){return Math.round(prvQV(o)*(o.custo||0)*100)/100}
+function prvPerda(o){return Math.round((prvRisco(o)-prvSalvo(o))*100)/100}
 function prvId(){return 'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function prvSalva(){if(PRV.length>600)PRV=PRV.slice(-600);LS.set('prv',PRV);prvBadge();if(logado())prvSync(true)}
 function hojeISO(){const d=new Date();d.setHours(0,0,0,0);return d}
@@ -2527,7 +2538,7 @@ function prvNums(){
  PRV.forEach(o=>{const v=prvRisco(o);
   if(o.st==='cancelado')return;
   if(prvAberto(o)){risco+=v;if(dias(o.val)<=PRVFX[2])crit++}
-  else if(o.res==='perdido')perd+=v;else rec+=v});
+  else{rec+=prvSalvo(o);perd+=prvPerda(o)}});
  const base=rec+perd;
  return {risco:Math.round(risco*100)/100,rec:Math.round(rec*100)/100,perd:Math.round(perd*100)/100,
   crit:crit,pct:base>0?Math.round(rec/base*100):null,
@@ -2845,8 +2856,13 @@ function prvShDraw(){
   el.innerHTML=h;el.hidden=false;bg.hidden=false;document.body.style.overflow='hidden';return}
  if(!ab){
   const rs=PRVRES[o.res]||['Concluído','c-ok'];
+  const qv=prvQV(o),qt=+o.q||0;
   h+='<div class="shsec">RESULTADO</div><p class="hint"><span class="badge '+rs[1]+'">'+rs[0]+'</span> '
    +(o.obs?esc(o.obs):'')+(o.fts?'<br>em '+hora(o.fts):'')+'</p>'
+   +'<div class="itcr" style="margin:0 0 4px">'
+    +(qv>0?'<span style="background:rgba(15,122,67,.12);color:var(--ok)">vendidas <b style="color:inherit">'+nfmt(qv)+'</b> · '+R(prvSalvo(o))+'</span>':'')
+    +(qt-qv>0?'<span style="background:rgba(201,42,42,.12);color:var(--bad)">perdidas <b style="color:inherit">'+nfmt(qt-qv)+'</b> · '+R(prvPerda(o))+'</span>':'')
+   +'</div>'
    +((o.fotos&&o.fotos.length)?prvFotosHTML(o):'')
    +'<div class="btns" style="margin-top:7px"><button class="btn" data-prvre="'+esc(o.id)+'">Reabrir</button></div>'
    +'<p class="hint">Registro concluído não pode ser cancelado: ele já virou número. Se foi engano, reabra primeiro.</p>';
@@ -2885,11 +2901,15 @@ function prvShDraw(){
   }else{
    h+='<p class="hint">Produto fora de circulação. Confirme abaixo para contabilizar a perda.</p>'}
   h+=prvFotosHTML(o);
-  h+='<div class="shsec">CONCLUIR</div><div class="btns">';
-  if(o.acao==='rebaixa')h+='<button class="btn pri" data-prvfim="vendido|'+esc(o.id)+'">Vendeu tudo</button><button class="btn" data-prvfim="perdido|'+esc(o.id)+'">Sobrou e venceu</button>';
-  else if(o.acao==='troca')h+='<button class="btn pri" data-prvfim="trocado|'+esc(o.id)+'">Fornecedor trocou</button><button class="btn" data-prvfim="perdido|'+esc(o.id)+'">Não trocou, virou perda</button>';
-  else if(o.acao==='transf')h+='<button class="btn pri" data-prvfim="transferido|'+esc(o.id)+'">Transferência feita</button><button class="btn" data-prvfim="perdido|'+esc(o.id)+'">Não deu certo</button>';
-  else h+='<button class="btn pri" data-prvfim="perdido|'+esc(o.id)+'">Confirmar a baixa</button>';
+  h+='<div class="shsec">CONCLUIR</div>'
+   +'<div class="qvl"><span>Vendidas até aqui</span>'
+   +'<input class="pq" id="prvqv" inputmode="decimal" placeholder="0" value="'+(o.qv!=null?esc(nfmt(o.qv)):'')+'">'
+   +'<span>de <b>'+nfmt(o.q||0)+'</b></span></div>'
+   +'<div class="btns">';
+  if(o.acao==='rebaixa')h+='<button class="btn pri" data-prvfim="vendido|'+esc(o.id)+'">Vendeu tudo</button><button class="btn" data-prvfim="resto|'+esc(o.id)+'">Sobrou e venceu</button>';
+  else if(o.acao==='troca')h+='<button class="btn pri" data-prvfim="trocado|'+esc(o.id)+'">Fornecedor trocou</button><button class="btn" data-prvfim="resto|'+esc(o.id)+'">Não trocou, virou perda</button>';
+  else if(o.acao==='transf')h+='<button class="btn pri" data-prvfim="transferido|'+esc(o.id)+'">Transferência feita</button><button class="btn" data-prvfim="resto|'+esc(o.id)+'">Não deu certo</button>';
+  else h+='<button class="btn pri" data-prvfim="vendido|'+esc(o.id)+'">Vendeu tudo</button><button class="btn" data-prvfim="resto|'+esc(o.id)+'">Confirmar a baixa</button>';
   h+='</div><div class="btns" style="margin-top:7px"><button class="btn" data-prvv="'+esc(o.id)+'">Trocar a ação</button></div>'+prvCancHTML(o)}
  el.innerHTML=h;el.hidden=false;bg.hidden=false;document.body.style.overflow='hidden'}
 /* --- as quatro ações --- */
@@ -2928,6 +2948,14 @@ function prvRebaixa(id){
  prvMsg('Rebaixa de <b>'+esc(o.desc)+'</b> pedida à retaguarda. Acompanhe na aba Liberar.')}
 function prvFim(id,res){
  const o=PRV.find(x=>x.id===id);if(!o)return;
+ const qt=+o.q||0;
+ const cx=$('#prvqv');
+ let qv=cx?num(cx.value):null;
+ if(!(qv>0))qv=0;
+ if(qv>qt)qv=qt;
+ if(res==='resto')res=qv>=qt&&qt>0?'vendido':(qv>0?'parcial':'perdido');
+ if(res==='vendido'||res==='trocado'||res==='transferido')qv=qt;
+ o.qv=qv;
  if(o.acao==='transf'){
   const og=($('#prvdo')||{}).value||o.loja;if(og)o.loja=og;
   const d=($('#prvds')||{}).value||o.dest;
@@ -2938,7 +2966,10 @@ function prvFim(id,res){
  if(o.acao==='rebaixa'){const l=LIB.find(x=>x.ch==='rb|'+o.id);if(l&&l.st!=='feito')libTira(l.id)}
  prvSalva();prvFecha();prvDraw();
  const r=PRVRES[res];
- prvMsg('<b>'+esc(o.desc)+'</b> · '+r[0]+(res==='perdido'?': perda de <b>'+R(prvRisco(o))+'</b>.':': <b>'+R(prvRisco(o))+'</b> recuperados.'))}
+ prvMsg('<b>'+esc(o.desc)+'</b> · '+r[0]
+  +(res==='parcial'?': <b>'+nfmt(qv)+'</b> vendidas ('+R(prvSalvo(o))+') e <b>'+nfmt(qt-qv)+'</b> viraram perda ('+R(prvPerda(o))+').'
+   :res==='perdido'?': perda de <b>'+R(prvRisco(o))+'</b>.'
+   :': <b>'+R(prvSalvo(o))+'</b> recuperados.'))}
 function prvShMsg(t){const el=$('#prvsh');if(!el)return;
  let m=el.querySelector('#prvshm');
  if(!m){m=document.createElement('p');m.id='prvshm';el.appendChild(m)}
@@ -2966,26 +2997,39 @@ function prvTexto(){
  const F=prvFazer(),A=prvAndando();
  if(F.length)t+='\n*Sem ação definida ('+F.length+')*\n'+F.slice(0,20).map(o=>'• '+o.desc+' · '+nfmt(o.q)+' un · '+prvDiasRot(dias(o.val))+' · '+R(prvRisco(o))).join('\n')+'\n';
  if(A.length)t+='\n*Em andamento ('+A.length+')*\n'+A.slice(0,20).map(o=>'• '+o.desc+' · '+PRVACAO[o.acao][0]+' · '+nfmt(o.q)+' un · '+R(prvRisco(o))+(o.forn?' · '+o.forn:'')).join('\n')+'\n';
- const P=prvFeitos().filter(o=>o.res==='perdido');
- if(P.length)t+='\n*Viraram perda ('+P.length+')*\n'+P.slice(-15).map(o=>'• '+o.desc+' · '+nfmt(o.q)+' un · '+R(prvRisco(o))).join('\n')+'\n';
+ const V=prvFeitos().filter(o=>prvQV(o)>0&&(o.res==='vendido'||o.res==='parcial'));
+ if(V.length)t+='\n*Vendidas antes de vencer ('+V.length+')*\n'+V.slice(-15).map(o=>'• '+o.desc+' · '+nfmt(prvQV(o))+' de '+nfmt(o.q)+' un · '+R(prvSalvo(o))).join('\n')+'\n';
+ const P=prvFeitos().filter(o=>prvPerda(o)>0);
+ if(P.length)t+='\n*Viraram perda ('+P.length+')*\n'+P.slice(-15).map(o=>'• '+o.desc+' · '+nfmt((+o.q||0)-prvQV(o))+' un · '+R(prvPerda(o))).join('\n')+'\n';
  return t}
 function prvCSV(){
  const f=v=>String(Math.round((v||0)*100)/100).replace('.',','),q2=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
  const L=PRV.map(o=>[prvDataBR(o.val),dias(o.val),o.loja||'',o.cod||'',o.ean||'',o.desc||'',String(o.q||0).replace('.',','),
   f(o.custo),f(o.pv),f(prvRisco(o)),o.acao?PRVACAO[o.acao][0]:'',o.pvn?f(o.pvn):'',o.forn||'',o.dest||'',
-  o.res?PRVRES[o.res][0]:(prvAberto(o)?'em aberto':''),o.fts?hora(o.fts):''].map(q2).join(';'));
- const csv='\uFEFF'+'validade;dias;loja;cod_interno;ean;descricao;quantidade;custo;preco_venda;valor_em_risco;acao;preco_rebaixado;fornecedor;destino;situacao;concluido_em\r\n'+L.join('\r\n')+'\r\n';
+  o.res?PRVRES[o.res][0]:(prvAberto(o)?'em aberto':''),o.fts?hora(o.fts):'',
+  prvAberto(o)?'':String(prvQV(o)).replace('.',','),prvAberto(o)?'':String(Math.round(((o.q||0)-prvQV(o))*1000)/1000).replace('.',','),
+  prvAberto(o)?'':f(prvSalvo(o)),prvAberto(o)?'':f(prvPerda(o))].map(q2).join(';'));
+ const csv='\uFEFF'+'validade;dias;loja;cod_interno;ean;descricao;quantidade;custo;preco_venda;valor_em_risco;acao;preco_rebaixado;fornecedor;destino;situacao;concluido_em;vendidas;perdidas;valor_salvo;valor_perdido\r\n'+L.join('\r\n')+'\r\n';
  entrega('kostta-prevencao-perdas.csv',csv,'text/csv;charset=utf-8','#prvmsg')}
 /* --- nuvem --- */
 async function prvEnvia(o){
  if(!logado())return;
- await sb('/rest/v1/validades?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-  body:[{id:o.id,criado_em:iso(o.ts),loja:o.loja||null,cod_interno:o.cod||null,ean:o.ean||null,descricao:o.desc||null,
+ const body=[{id:o.id,criado_em:iso(o.ts),loja:o.loja||null,cod_interno:o.cod||null,ean:o.ean||null,descricao:o.desc||null,
    quantidade:o.q||0,validade:o.val||null,custo:o.custo||0,preco:o.pv||0,
    acao:o.acao||null,preco_novo:o.pvn||null,fornecedor:o.forn||null,destino:o.dest||null,
    situacao:o.st||'aberto',resultado:o.res||null,concluido_em:o.fts?iso(o.fts):null,
    motivo:o.mot||null,cancelado_em:o.cts?iso(o.cts):null,
-   fotos:(o.fotos||[]).filter(f=>f.path).map(f=>({t:f.t,path:f.path}))}]});
+   fotos:(o.fotos||[]).filter(f=>f.path).map(f=>({t:f.t,path:f.path}))}];
+ /* a coluna vendidas é nova: enquanto o SQL não roda no Supabase, o registro
+    sobe sem ela em vez de o envio inteiro falhar */
+ const manda=corpo=>sb('/rest/v1/validades?on_conflict=id',{method:'POST',
+  headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:corpo});
+ if(!LS.get('semqv',0))body[0].vendidas=(o.qv==null?null:+o.qv);
+ try{await manda(body)}
+ catch(e){
+  if(body[0].vendidas!==undefined&&/vendidas/i.test(String(e&&e.message||''))){
+   LS.set('semqv',1);delete body[0].vendidas;await manda(body)}
+  else throw e}
  o.nuvem=true;LS.set('prv',PRV);return true}
 async function prvSync(silencioso){
  if(!logado())return;
@@ -2997,7 +3041,8 @@ async function prvSync(silencioso){
     desc:r.descricao||'',q:+r.quantidade||0,val:r.validade||'',custo:+r.custo||0,pv:+r.preco||0,
     acao:r.acao||'',pvn:+r.preco_novo||0,forn:r.fornecedor||'',dest:r.destino||'',
     st:r.situacao||'aberto',res:r.resultado||'',fts:r.concluido_em?new Date(r.concluido_em).getTime():0,
-    mot:r.motivo||'',cts:r.cancelado_em?new Date(r.cancelado_em).getTime():0,nuvem:true};
+    mot:r.motivo||'',cts:r.cancelado_em?new Date(r.cancelado_em).getTime():0,
+    qv:(r.vendidas==null?null:+r.vendidas),nuvem:true};
    if(j<0){if(PRVIG.indexOf(o.id)<0)PRV.push(o)}
    else{const a=PRV[j];
     // concluído e cancelado vencem aberto; entre iguais, o mais recente
@@ -5116,8 +5161,8 @@ function phItensDraw(){
    +'<div class="itct cen">'
     +'<div class="itcn"><b>'+esc(it.desc)+'</b><small>cód. '+esc(it.cod)+'</small></div>'
     +'<input class="pq" inputmode="decimal" enterkeyhint="next" data-phiq="'+i+'" value="'+(+it.q>0?esc(nfmt(it.q)):'')+'" placeholder="qtd">'
-    +'<select class="itcu" data-phiu="'+i+'">'+HUNS.map(u=>'<option'+(u===it.un?' selected':'')+'>'+u+'</option>').join('')+'</select>'
-    +'<button class="itcx" data-phix="'+i+'" title="tirar">✕</button>'
+    +'<select class="itcu" tabindex="-1" data-phiu="'+i+'">'+HUNS.map(u=>'<option'+(u===it.un?' selected':'')+'>'+u+'</option>').join('')+'</select>'
+    +'<button class="itcx" tabindex="-1" data-phix="'+i+'" title="tirar">✕</button>'
    +'</div></div>'}).join('')
   +'<p class="hint" style="margin:9px 0 0">'+n+(n===1?' item':' itens')
   +(sem?' · <b class="err">'+sem+' sem quantidade</b>':' · tudo com quantidade')+'</p>'}
@@ -6305,7 +6350,9 @@ liga('#phitens','oninput',e=>{const t=e.target;if(!t.dataset)return;
  if(t.dataset.phiq!=null){const o=PH.itens[+t.dataset.phiq];if(o){o.q=num(t.value)||'';phSalvaD()}}});
 liga('#phitens','onkeydown',e=>{const t=e.target;
  if(t&&t.dataset&&t.dataset.phiq!=null&&(e.key==='Enter'||e.keyCode===13)){
-  e.preventDefault();PHNOVO='';t.blur();phItensDraw();phFoco()}});
+  e.preventDefault();e.stopPropagation();PHNOVO='';
+  const b=$('#pbh');if(b){try{b.focus()}catch(x){}}
+  phItensDraw();phFoco()}});
 liga('#phitens','onchange',e=>{const t=e.target;if(!t.dataset)return;
  if(t.dataset.phiu!=null){const o=PH.itens[+t.dataset.phiu];if(o){o.un=t.value;phSalvaD()}}
  if(t.dataset.phiq!=null){
