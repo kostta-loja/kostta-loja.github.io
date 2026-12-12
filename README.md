@@ -4,7 +4,7 @@ Aplicativo de loja do Mercado Kostta. Arquivo único (`index.html`), roda no cel
 
 - **Aplicativo:** https://kostta-loja.github.io/
 - **Repositório:** https://github.com/kostta-loja/kostta-loja.github.io
-- **Versão:** 2026.12.07ag (confira em Mais → Ajustes) · cache `kostta-v61`
+- **Versão:** 2026.12.11av (confira em Mais → Ajustes) · cache `kostta-v76`
 - **Banco:** Supabase, projeto `kostta-loja` (`ydaqaktlwjhsxidivibv`)
 
 ## O que ele faz
@@ -141,6 +141,38 @@ Painel com Pedidos e Notas fiscais. Com a nota aberta, a tela vira **uma lista �
 
 O confronto é **por produto, não por linha**: os dois lados são somados por código antes de comparar. Substituição de produto é detectada por semelhança de descrição e pode ser confirmada, ligada a outro item ou recusada. O XML das 12 últimas notas fica no aparelho, então a conferência reabre inteira depois de fechar o app.
 
+### Regras de cálculo
+
+Como o app decide o custo, a margem e o status de cada item da nota.
+
+**Cruzamento com a Grade**
+- EAN da unidade (`cEANTrib`), depois `cEAN`. EAN-14 (DUN-14) gera o EAN da unidade pelo dígito verificador.
+- Sem correspondência: busca manual na Grade por código ou nome, com associação salva por EAN.
+
+**Custo unitário** = (`vProd` + ICMS-ST + IPI) ÷ quantidade tributável. *Somar ICMS-ST e IPI* é parâmetro.
+- Unidade de embalagem (Fd, Cx, Display etc.): divide pelas unidades por embalagem, na ordem: valor salvo (manual) > fator da descrição ("x 30", "C/12", "12x500g") > sugestão pelo custo do ERP (exige confirmação) > informar manualmente.
+- Unidade em KG: custo por kg × peso por unidade da descrição ("170g"). Item vendido por kg (Grade com "KG", ou peso = caixa) fica em custo por kg. Peso editável (`56`, `56g`, `0,056kg`; `0` = por kg).
+- Perfil por fornecedor (CNPJ): Automático, Embalagem ou Unidade. Valores aprendidos são salvos por fornecedor + EAN.
+
+**Margem e preço**
+- Lucro sobre a venda = 1 − custo ÷ preço (igual ao "Lucro sobre a venda" do ERP). Markup atual = preço ÷ custo − 1.
+- Faixa esperada padrão: **37,5% a 40,5%** (equivale a markup de 60% e margem líquida de 30% a 33% com 7,5 pontos de deduções).
+- Preço sugerido = custo × (1 + markup), com arredondamento opcional (final ,90).
+
+**Status do item**
+
+| Status | Condição | Ação |
+|---|---|---|
+| Cadastrar Item | Não está na Grade | Cadastrar no ERP |
+| Informar embalagem | Unidade de embalagem sem fator | Informar unidades por embalagem |
+| Ajustar | Lucro abaixo da faixa | Ajustar o preço para o sugerido |
+| Atenção | Lucro acima da faixa | Verificar o preço |
+| Liberado | Dentro da faixa | Liberar para venda |
+
+**Variação de custo vs ERP:** custo da nota ÷ custo com encargos da Grade. Acima de 1% (parâmetro): subiu ou caiu. Acima de 40%: aviso para conferir unidades. Item com marca "OF" na Grade: aviso de oferta.
+
+**Chave da nota:** confere a chave informada com o XML carregado e avisa se a nota já foi carregada antes (neste aparelho).
+
 ---
 
 ## 3. Liberar
@@ -184,6 +216,15 @@ Tudo sincroniza entre as quatro lojas: o que a Loja 01 registra, a retaguarda e 
 
 - **Modo Blecaute** — venda sem energia: lê o código, monta a lista, fecha **tickets** e gera o relatório do movimento. Não emite documento fiscal nem baixa estoque.
 
+### Montar a lista do Blecaute
+
+1. **Ler o código do produto** (câmera ou galeria): EAN-13, EAN-8, UPC, Code 128, Code 39 e ITF. Ou digitar o código de barras ou o código interno; o campo aceita só números e abre o teclado numérico.
+2. Cada item entra com **quantidade 1**, editável, aceitando fração (`2,5` para granel). Ler o mesmo produto de novo soma a quantidade e o traz para o topo.
+3. **Caixa de seleção** por item: só os marcados entram no total. O **✕** remove o item.
+4. **Totalizador**: produtos, itens e total em destaque.
+
+Preço usado: `P.VENDA` da Grade. A lista e os tickets fechados ficam guardados no aparelho e sobrevivem a fechar o app ou ficar sem bateria. O **Exportar CSV** sai com uma linha por item, o número do ticket e a linha de total (`Kostta_blecaute_AAAAMMDD_HHMM.csv`).
+
 ### Ticket, forma de pagamento e movimento
 
 Cada venda fechada é um **ticket numerado** (001, 002, 003…) dentro do movimento. Antes de fechar, escolha a **forma de pagamento** nos botões acima — o botão de fechar mostra a escolhida, então o caso comum sai em um toque.
@@ -211,8 +252,10 @@ Depois de instalar: **Mais → Ajustes → Nuvem** para entrar, e **Configuraç�
 
 ## 7. Publicar uma versão nova
 
+> **O repositório é o `kostta-loja/kostta-loja.github.io`.** Existe outro parecido, `kostta-loja/kostta-loja`, que é cópia arquivada e **não publica nada** — subir arquivo nele não muda o app, e o aparelho continua na versão antiga sem dar nenhum erro.
+
 1. Baixe o `.zip` da versão.
-2. No repositório, substitua `index.html` e `sw.js` (e `manifest.webmanifest` se tiver mudado).
+2. No repositório **kostta-loja.github.io**, substitua `index.html` e `sw.js` (e `manifest.webmanifest` se tiver mudado).
 3. Espere o "pages build and deployment" ficar verde em **Actions** (1 a 3 minutos).
 4. Abra o app e confira a versão em **Mais → Ajustes**. Se continuar a anterior, feche e reabra uma vez.
 
