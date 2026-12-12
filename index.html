@@ -195,6 +195,16 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itc.off{opacity:.5}
 .itc.pend{border-color:rgba(249,119,7,.6);background:#1C1810}
 .itct.cen{align-items:center}
+.itcq{display:flex;gap:8px;align-items:center;margin-top:9px;font-size:12.5px;color:#8A857A}
+.itcq .pq{width:66px;text-align:right;flex:none}
+.itcq select{flex:1;min-width:0}
+.itcr{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.itcr span{background:rgba(255,255,255,.07);border-radius:8px;padding:3px 8px;font-size:12px;color:#CFC9BC;white-space:nowrap}
+.itcr b{color:#fff}
+.itcb{display:flex;gap:7px;margin-top:10px}
+.itcb .btn{flex:1;min-width:0}
+.dets{margin-top:10px}
+.dets summary{font-size:12.5px;color:var(--mut);cursor:pointer;padding:4px 0}
 .itct .pq{width:76px;text-align:right;flex:none}
 .itcn b{overflow-wrap:anywhere}
 .itcu{flex:none;width:72px}
@@ -907,7 +917,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.10au';
+const VER='2026.12.11av';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4851,57 +4861,73 @@ function hmapaDraw(){
    h+='<div class="tot"><div><small>Fornecedores</small><b>'+R2.forns+'</b></div>'
     +'<div><small>Itens</small><b>'+(R2.itens-R2.semCot-R2.fora)+'</b></div>'
     +'<div class="big"><small>Total</small><b>'+R(R2.total)+'</b></div></div>';
-   if(R2.eco>0)h+='<p class="hint" style="margin-top:7px;color:var(--ok)"><b>'+R(R2.eco)+'</b> de economia contra comprar a mesma quantidade do fornecedor mais caro que cotou cada item.</p>';
-   h+='<p class="hint" style="margin-top:6px">O rateio por loja sai em fração de embalagem: <b>1</b>, <b>¾</b>, <b>½</b>, <b>¼</b>, e a soma fecha exatamente o que foi comprado. '
-    +'Quem pediu pouco entra na frente para não ficar sem.</p>';
-   if(R2.sobra)h+='<p class="hint" style="margin-top:6px">'+R2.sobra+' '+(R2.sobra===1?'item sobrou':'itens sobraram')
-    +' do arredondamento de embalagem: ninguém vende meia caixa. Mude o número de embalagens se preferir comprar menos.</p>';
+   if(R2.eco>0)h+='<p class="hint" style="margin-top:7px;color:var(--ok)"><b>'+R(R2.eco)+'</b> de economia contra o pior preço cotado.</p>';
+   if(R2.sobra)h+='<p class="hint" style="margin-top:4px">'+R2.sobra+' '+(R2.sobra===1?'item com sobra':'itens com sobra')
+    +' de embalagem · mude o número de caixas para comprar menos.</p>';
+   /* um cartão por produto: o que mais importa aqui é o rateio por loja, que
+      na tabela ficava em letra miúda. Agora ele é a última faixa do cartão. */
    F.forEach(g=>{
-    h+='<div class="pdet" style="margin-top:9px"><div class="row" style="margin:0 0 6px"><b class="t2" style="margin:0">'+esc(g.f.nome)+'</b><b>'+R(g.total)+'</b></div>'
-     +'<table class="dtab"><tr><th>Produto</th><th>Pedir</th><th>Preço</th><th>Total</th></tr>'
+    h+='<div class="shsec" style="margin-top:13px">'+esc(g.f.nome).toUpperCase()+' · '+R(g.total)+'</div>'
      +g.itens.map(it=>{
        const rt=it.caixa&&it.rat?it.rat:it.lojas;
        const unr=it.caixa?H(it.uc).toLowerCase():String(it.un).toLowerCase();
-       return '<tr><td>'+esc(it.desc)+'<br><small style="color:var(--mut)">'
-        +Object.keys(rt).sort().map(l=>esc(String(l).replace(/^Loja /,''))+' <b>'
-          +(it.caixa?cxFmt(rt[l]):nfmt(rt[l]))+'</b>').join(' · ')+' '+esc(unr)+'</small></td>'
-        +'<td style="white-space:nowrap">'+(it.caixa
-          ?'<input class="pq" style="width:58px;text-align:right" inputmode="decimal" data-hmcx="'+esc(it.cod)+'" value="'+esc(nfmt(it.cx))+'"> '+esc(unr)
-           +'<br><small style="color:var(--mut)">'+nfmt(it.q)+' '+esc(String(it.un).toLowerCase())
-           +(it.sobra>0?' · sobra '+nfmt(it.sobra):'')+(it.manual?' · à mão':'')+'</small>'
-          :nfmt(it.q)+' '+esc(String(it.un).toLowerCase()))+'</td>'
-        +'<td style="white-space:nowrap">'+R(it.pc)+(it.caixa?'<br><small style="color:var(--mut);font-size:11px">'+R(it.pcRef)+'/'+esc(String(it.un).toLowerCase())+'</small>':'')+'</td>'
-        +'<td style="white-space:nowrap"><b>'+R(it.v)+'</b></td></tr>'}).join('')
-     +'</table><div class="btns" style="margin-top:7px"><button class="btn" data-hmtx="'+esc(g.f.id)+'">Mandar para '+esc(g.f.nome)+'</button></div></div>'})}
+       const un=String(it.un).toLowerCase();
+       return '<div class="itc">'
+        +'<div class="itct"><div class="itcn"><b>'+esc(it.desc)+'</b><small>'
+         +(it.caixa?R(it.pcRef)+'/'+esc(un)+' · '+nfmt(it.q)+' '+esc(un)
+           +(it.sobra>0?' · sobra '+nfmt(it.sobra)+' '+esc(un):'')+(it.manual?' · à mão':'')
+          :R(it.pc)+'/'+esc(un))+'</small></div>'
+         +'<div class="itcm" style="color:#EDE7DC">'+R(it.v)+'<small>total</small></div></div>'
+        +'<div class="itcq">'
+         +(it.caixa?'<input class="pq" inputmode="decimal" data-hmcx="'+esc(it.cod)+'" value="'+esc(nfmt(it.cx))+'">'
+            +'<span>'+esc(unr)+' × '+R(it.pc)+'</span>'
+          :'<span><b style="color:#EDE7DC">'+nfmt(it.q)+' '+esc(un)+'</b></span>')
+        +'</div>'
+        +'<div class="itcr">'+Object.keys(rt).sort().map(l=>'<span>'+esc(String(l).replace(/^Loja /,''))
+          +' <b>'+(it.caixa?cxFmt(rt[l]):nfmt(rt[l]))+'</b> '+esc(unr)+'</span>').join('')+'</div>'
+        +'</div>'}).join('')})}
  }
  else if(HMP==='msg'){
   const F=hmFraciona(),R2=hmResumo();
-  if(!F.length)h+='<p class="hint err">Monte o mapa antes de mandar para compras.</p>';
+  const FE=Object.keys(HM.fech||{}).filter(k=>!F.some(g=>g.f.id===k)).map(k=>HM.fech[k]).sort((a,b)=>b.ts-a.ts);
+  const fechHTML=()=>FE.map(x=>'<div class="itc" style="opacity:.75">'
+    +'<div class="itct"><div class="itcn"><b>'+esc(x.nome)+'</b><small>'+x.n+(x.n===1?' item':' itens')
+    +' · chegou na '+esc(x.origem||'loja')+'</small></div>'
+    +'<div class="itcm" style="color:#EDE7DC">'+R(x.total)+'<small>comprado</small></div></div>'
+    +'<div class="itcs" style="color:var(--ok)">✓ '+(x.lojas&&x.lojas.length
+      ?x.lojas.length+(x.lojas.length===1?' transferência gerada':' transferências geradas')
+      :'baixado sem transferência')+' em '+hora(x.ts)+'</div></div>').join('');
+  if(!F.length&&FE.length)h+='<div class="shsec">COMPRAS FECHADAS</div>'+fechHTML()
+   +'<p class="hint" style="margin-top:9px">Acompanhe na aba <b>Transferências</b>.</p>';
+  else if(!F.length)h+='<p class="hint err">Monte o mapa antes de mandar para compras.</p>';
   else{
-   h+='<label class="kl">Referência da cotação<input id="hmref" value="'+esc(HM.ref||'')+'" placeholder="Ex.: 08/12 · entrega terça"></label>'
-    +'<p class="hint" style="margin-top:8px">Uma mensagem só, com a compra fechada por fornecedor, a economia e o que ficou sem cotação. O rateio por loja vai na mensagem de cada fornecedor.</p>'
-    +'<pre class="pv">'+esc(hmTextoCompras())+'</pre>'
-    +'<div class="btns" style="margin-top:8px"><button class="btn pri" id="hmmanda">Mandar para compras</button>'
-    +'<button class="btn" id="hmcopia">Copiar</button></div>';
-   h+='<div class="shsec" style="margin-top:14px">DISTRIBUIR PARA AS LOJAS</div>'
-    +'<p class="hint">A mercadoria pode chegar em lojas diferentes conforme o fornecedor. Diga onde cada entrega chegou e o app cria as transferências com o rateio pronto — a loja que recebeu fica com a parte dela, sem transferência.</p>';
+   h+='<label class="kl">Referência da cotação<input id="hmref" value="'+esc(HM.ref||'')+'" placeholder="Ex.: 08/12 · entrega terça"></label>';
+   /* cada fornecedor no seu cartão: manda o pedido dele e, quando a mercadoria
+      chega, diz em qual loja — o app cria as transferências com o rateio pronto */
    F.forEach(g=>{
     const fid=g.f.id,origem=(HM.rec||{})[fid]||'',feito=(HM.feitos||{})[fid];
     const prev=origem?hmTrfPrevia(g,origem):null;
     const nl=prev?Object.keys(prev).length:0;
-    h+='<div class="pdet" style="margin-top:8px"><b>'+esc(g.f.nome)+'</b>'
-     +'<small style="display:block;color:var(--mut)">'+g.itens.length+(g.itens.length===1?' item':' itens')+' · '+R(g.total)+'</small>'
-     +(feito?'<p class="hint r-ok" style="margin:7px 0 0">✓ Transferências geradas em '+hora(feito)+'. Acompanhe na aba Transferências.</p>'
-       :'<div class="row" style="gap:8px;align-items:center;margin-top:7px">'
-        +'<span style="white-space:nowrap">Chegou na</span>'
+    h+='<div class="itc"'+(feito?' style="opacity:.75"':'')+'>'
+     +'<div class="itct"><div class="itcn"><b>'+esc(g.f.nome)+'</b><small>'
+      +g.itens.length+(g.itens.length===1?' item':' itens')+'</small></div>'
+      +'<div class="itcm" style="color:#EDE7DC">'+R(g.total)+'<small>pedido</small></div></div>'
+     +'<div class="itcb"><button class="btn pri" data-hmtx="'+esc(fid)+'">Mandar o pedido</button>'
+      +'<button class="btn" data-hmtc="'+esc(fid)+'">Copiar</button></div>'
+     +(feito?'<div class="itcs" style="color:var(--ok)">✓ Transferências geradas em '+hora(feito)+'</div>'
+       :'<div class="itcq" style="margin-top:10px"><span>Chegou na</span>'
         +'<select data-hmrec="'+esc(fid)+'" style="flex:1;min-width:0"><option value="">escolha a loja</option>'
         +LOJAS.map(l=>'<option'+(origem===l?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div>'
-        +(origem?'<p class="hint" style="margin:7px 0 0">'+(nl?'Vai gerar <b>'+nl+'</b> '+(nl===1?'transferência':'transferências')+': '
-          +Object.keys(prev).sort().map(l=>esc(l)+' ('+prev[l].length+')').join(' · ')
-          :'Nada a transferir: o rateio inteiro é de '+esc(origem)+'.')+'</p>'
-         +'<div class="btns" style="margin-top:7px"><button class="btn pri" data-hmtrf="'+esc(fid)+'">'
+        +(origem?(nl?'<div class="itcr">'+Object.keys(prev).sort().map(l=>'<span>'+esc(String(l).replace(/^Loja /,''))
+            +' <b>'+prev[l].length+'</b> itens</span>').join('')+'</div>'
+           :'<div class="itcs">Tudo é de '+esc(origem)+': nada a transferir.</div>')
+         +'<div class="itcb"><button class="btn pri" data-hmtrf="'+esc(fid)+'">'
          +(nl?'Gerar '+nl+(nl===1?' transferência':' transferências'):'Baixar os pedidos')+'</button></div>':''))
      +'</div>'});
+   if(FE.length)h+='<div class="shsec" style="margin-top:13px">JÁ FECHADOS</div>'+fechHTML();
+   h+='<div class="btns" style="margin-top:13px"><button class="btn" id="hmmanda">Mandar o mapa inteiro</button>'
+    +'<button class="btn" id="hmcopia">Copiar o mapa</button></div>'
+    +'<details class="dets"><summary>ver a mensagem</summary><pre class="pv">'+esc(hmTextoCompras())+'</pre></details>';
    }
  }
  el.innerHTML=h}
@@ -4951,9 +4977,14 @@ function hmTrfGera(fid){
  const dest=hmTrfPrevia(g,origem),lojas=Object.keys(dest).sort();
  HM.feitos=HM.feitos||{};
  if(!lojas.length){
-  const n0=hmBaixa(g,{});HM.feitos[fid]=Date.now();hmSalva();hmapaDraw();
+  const n0=hmBaixa(g,{});HM.feitos[fid]=Date.now();
+  HM.fech=HM.fech||{};
+  HM.fech[fid]={nome:g.f.nome,total:g.total,n:g.itens.length,origem:origem,lojas:[],ts:Date.now()};
+  hmSalva();hmapaDraw();
   hmMsg('Tudo o que veio de <b>'+esc(g.f.nome)+'</b> é da própria <b>'+esc(origem)
    +'</b> — não há transferência a gerar.'+(n0?' <b>'+n0+'</b> pedido(s) de loja baixado(s).':''));return}
+ HM.fech=HM.fech||{};
+ HM.fech[fid]={nome:g.f.nome,total:g.total,n:g.itens.length,origem:origem,lojas:lojas.slice(),ts:Date.now()};
  const novos={};
  lojas.forEach(l=>{const tid=trfId();novos[l]=tid;TRF.push({id:tid,ts:Date.now(),tipo:'pedido',origem:origem,destino:l,st:'pedido',
   itens:dest[l],nf:'',lev:'',obs:'Hortifruti · '+g.f.nome+(HM.ref?' · '+HM.ref:''),
@@ -6151,6 +6182,11 @@ $('#hmcorpo').onclick=e=>{
  const tx=c('[data-hmtx]');
  if(tx){const g=hmFraciona().find(x=>x.f.id===tx.dataset.hmtx);
   if(g)shTexto(hmTextoForn(g),'#hmmsg');return}
+ const tc=c('[data-hmtc]');
+ if(tc){const g=hmFraciona().find(x=>x.f.id===tc.dataset.hmtc);
+  if(!g)return;
+  (async()=>{try{await navigator.clipboard.writeText(hmTextoForn(g));hmMsg('Pedido de <b>'+esc(g.f.nome)+'</b> copiado.')}
+   catch(x){hmMsg('Não consegui copiar. Use o botão de mandar.',1)}})();return}
  if(c('#hmmanda')){
   const F2=hmFraciona();
   if(F2.length){const n=hcomGrava(F2,HM.ref||'');
