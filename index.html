@@ -921,7 +921,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.12ba';
+const VER='2026.12.12bb';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4469,7 +4469,14 @@ function hmId(){return 'f'+Date.now().toString(36)+Math.random().toString(36).sl
 /* O pedido do hortifruti segue outro caminho: loja → compras → transferência → loja.
    Um pedido marcado como horti mas com fornecedor preenchido é de mercearia feita
    na aba errada — fica na mercearia, onde faz sentido. */
-function pedHorti(p){return (p.setor||'merc')==='horti'&&!String(p.forn||'').trim()}
+function pedHorti(p){
+ if(String(p.forn||'').trim())return false;
+ if(p.setor)return p.setor==='horti';
+ /* pedido que subiu para a nuvem antes de o setor viajar junto volta sem ele:
+    se todo item está no hortifruti da Grade, é pedido de hortifruti */
+ const its=(p.itens||[]).filter(x=>x&&x.cod);
+ if(!its.length)return false;
+ try{return its.every(x=>!!hortiPorCod(x.cod))}catch(e){return false}}
 const STH={aberto:['Com compras','c-info'],parcial:['Atendido em parte','c-warn'],
  transf:['Em transferência','c-warn'],recebido:['Recebido','c-ok']};
 /* o status sai das transferências que o pedido gerou, não de um campo solto */
@@ -5787,7 +5794,8 @@ async function pdStatus(i,s){
  if(logado()&&(p.nuvemid||p.id)){try{await sb('/rest/v1/pedidos?id=eq.'+encodeURIComponent(p.nuvemid||p.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:{status:s,itens:pdCorpo(p,false).itens}})}catch(e){}}}
 function pdCorpo(p,comLoja){
  const b={fornecedor:p.forn||null,aparelho:APAR||'sem nome',total:p.total,
-  itens:p.itens.concat([{meta:1,loja:p.loja||'',prazo:p.prazo||'',nf:p.nf||'',ref:p.id||'',cruz:p.cruz||null,aceitos:p.aceitos||null,qr:p.qr?1:0,edit:p.edit||0,edits:p.edits||0}]),
+  itens:p.itens.concat([{meta:1,loja:p.loja||'',prazo:p.prazo||'',nf:p.nf||'',ref:p.id||'',cruz:p.cruz||null,aceitos:p.aceitos||null,qr:p.qr?1:0,edit:p.edit||0,edits:p.edits||0,
+   setor:p.setor||'',trfs:p.trfs||null}]),
   status:p.status||'aberto',criado_em:iso(p.ts)};
  if(comLoja){b.loja=p.loja||null;b.prazo=p.prazo||null;b.nf=p.nf||null}
  return b}
@@ -5816,6 +5824,7 @@ async function pdBaixa(silencioso){
    if(!p){
     p={id:ref||pdid(),nuvemid:r.id,ts,forn:r.fornecedor||'',loja:r.loja||meta.loja||'',prazo:r.prazo||meta.prazo||'',
        itens,total:+r.total||0,status:r.status||'aberto',nf:r.nf||meta.nf||'',nuvem:true,
+       setor:meta.setor||'',trfs:meta.trfs||null,
        cruz:meta.cruz||null,aceitos:meta.aceitos||null,qr:meta.qr?1:0,edit:meta.edit||0,edits:meta.edits||0};
     PED.push(p);novos++}
    else{
@@ -5826,6 +5835,8 @@ async function pdBaixa(silencioso){
     if(!p.prazo&&(r.prazo||meta.prazo))p.prazo=r.prazo||meta.prazo;
     if(!p.nf&&(r.nf||meta.nf))p.nf=r.nf||meta.nf;
     if(meta.cruz&&(!p.cruz||!Object.keys(p.cruz).length))p.cruz=meta.cruz;
+    if(!p.setor&&meta.setor)p.setor=meta.setor;
+    if(meta.trfs&&(!p.trfs||!p.trfs.length))p.trfs=meta.trfs;
     if(meta.aceitos&&(!p.aceitos||!p.aceitos.length))p.aceitos=meta.aceitos}}
   if(novos||atual){PED.sort((a,b)=>a.ts-b.ts);LS.set('pedidos',PED);pddraw();draw()}
   if(!silencioso)nuvem('✓ Pedidos da nuvem: '+novos+' novos · '+atual+' atualizados.')}
