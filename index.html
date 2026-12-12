@@ -917,7 +917,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.11av';
+const VER='2026.12.12aw';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -5115,7 +5115,7 @@ function phItensDraw(){
   return '<div class="itc'+(vazio?' pend':'')+'">'
    +'<div class="itct cen">'
     +'<div class="itcn"><b>'+esc(it.desc)+'</b><small>cód. '+esc(it.cod)+'</small></div>'
-    +'<input class="pq" inputmode="decimal" data-phiq="'+i+'" value="'+(+it.q>0?esc(nfmt(it.q)):'')+'" placeholder="qtd">'
+    +'<input class="pq" inputmode="decimal" enterkeyhint="next" data-phiq="'+i+'" value="'+(+it.q>0?esc(nfmt(it.q)):'')+'" placeholder="qtd">'
     +'<select class="itcu" data-phiu="'+i+'">'+HUNS.map(u=>'<option'+(u===it.un?' selected':'')+'>'+u+'</option>').join('')+'</select>'
     +'<button class="itcx" data-phix="'+i+'" title="tirar">✕</button>'
    +'</div></div>'}).join('')
@@ -5210,9 +5210,18 @@ function phPega(cod){
   x.cod=o.cod;x.desc=o.nome;x.un=o.un;x.custo=o.custo;x.ok=true;x.usar=true;x.como='escolhido';
   PHTROCA=null;phDraw();phMsg('Produto trocado para <b>'+esc(o.nome)+'</b>.');return}
  if(PH.itens.some(it=>it.cod===o.cod)){phMsg('<b>'+esc(o.nome)+'</b> já está na lista.',1);return}
- PH.itens.push({cod:o.cod,desc:o.nome,q:'',un:o.un});
+ PH.itens.unshift({cod:o.cod,desc:o.nome,q:'',un:o.un});
+ PHNOVO=o.cod;
  phSalvaD();phItensDraw();
- phMsg('<b>'+esc(o.nome)+'</b> entrou na lista. Informe a quantidade.')}
+ phMsg('<b>'+esc(o.nome)+'</b> entrou na lista.');
+ // o cursor já cai na quantidade do item que acabou de entrar
+ setTimeout(()=>{const q=$('#phitens [data-phiq]');
+  if(q){try{q.focus();q.select()}catch(e){try{q.focus()}catch(x){}}}},50)}
+let PHNOVO='';
+/* fecha o ciclo: buscar > escolher > digitar a quantidade > voltar para a busca,
+   sem tocar na tela entre um item e o outro */
+function phFoco(){const b=$('#pbh');if(!b)return;
+ setTimeout(()=>{try{b.focus();b.select()}catch(e){try{b.focus()}catch(x){}}},50)}
 let PHTROCA=null;
 function pbProcura(q){
  let rs=[];const d=/^[\d\s.\-]+$/.test(q)?q.replace(/\D/g,''):'';
@@ -6294,9 +6303,17 @@ liga('#phitens','onclick',e=>{
  phMsg('<b>'+esc(o.desc)+'</b> saiu da lista.')});
 liga('#phitens','oninput',e=>{const t=e.target;if(!t.dataset)return;
  if(t.dataset.phiq!=null){const o=PH.itens[+t.dataset.phiq];if(o){o.q=num(t.value)||'';phSalvaD()}}});
+liga('#phitens','onkeydown',e=>{const t=e.target;
+ if(t&&t.dataset&&t.dataset.phiq!=null&&(e.key==='Enter'||e.keyCode===13)){
+  e.preventDefault();PHNOVO='';t.blur();phItensDraw();phFoco()}});
 liga('#phitens','onchange',e=>{const t=e.target;if(!t.dataset)return;
  if(t.dataset.phiu!=null){const o=PH.itens[+t.dataset.phiu];if(o){o.un=t.value;phSalvaD()}}
- if(t.dataset.phiq!=null)phItensDraw()});
+ if(t.dataset.phiq!=null){
+  const o=PH.itens[+t.dataset.phiq];
+  const volta=!!(o&&o.cod===PHNOVO&&+o.q>0);
+  if(volta)PHNOVO='';
+  phItensDraw();
+  if(volta)phFoco()}});
 $('#phfp').onchange=async e=>{
  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  const alvo=PHPDFALVO;PHPDFALVO='';
