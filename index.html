@@ -207,6 +207,8 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itcr span{background:rgba(255,255,255,.07);border-radius:8px;padding:3px 8px;font-size:12px;color:#CFC9BC;white-space:nowrap}
 .itcr b{color:#fff}
 .itcr span.sim{background:rgba(15,122,67,.22);color:#7BD6A3}
+.itcs .cor{background:rgba(249,119,7,.18);color:#F9A350;border-radius:7px;padding:2px 7px;margin-right:6px;font-size:11.5px}
+.itcs .chip{float:right;margin-top:-3px;background:transparent;border-color:#3A362C;color:#CFC9BC;font-size:11.5px;padding:3px 10px}
 .itcb{display:flex;gap:7px;margin-top:10px}
 .itcb .btn{flex:1;min-width:0}
 .dets{margin-top:10px}
@@ -923,7 +925,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.13bc';
+const VER='2026.12.13be';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -3732,7 +3734,7 @@ function nuvemDraw(){
  const el=id=>$('#'+id);
  if(logado()){
   el('napar').onchange=e=>{APAR=e.target.value.trim().slice(0,40);LS.set('aparelho',APAR);nuvemDraw();nuvem('Nome do aparelho salvo.')};
-  el('nsinc').onclick=()=>{sincroniza();pdSinc(true);pdBaixa();libSync(true);laySync(true);pagSync();prvSync(true);trfSync(true);hcotSync(true);hcomSync(true);hembSync(true);entBaixa(true).then(()=>{try{histDraw()}catch(e){}})};el('nemb').onclick=()=>embSync();el('nbaixa').onclick=()=>gradeBaixa(true);
+  el('nsinc').onclick=()=>{sincroniza();pdSinc(true);pdBaixa();libSync(true);laySync(true);pagSync();prvSync(true);trfSync(true);hcotSync(true);hcomSync(true);hembSync(true);hmMapaBaixa().then(v=>{if(v)try{hmapaDraw()}catch(e){}});entBaixa(true).then(()=>{try{histDraw()}catch(e){}})};el('nemb').onclick=()=>embSync();el('nbaixa').onclick=()=>gradeBaixa(true);
   const pb=el('npub');if(pb)pb.onclick=gradePublica;
   el('nsair').onclick=()=>{sbLogout();nuvemDraw();nuvem('Sessão encerrada neste aparelho.')}}
  else{
@@ -4464,8 +4466,45 @@ function cotaLe(txt){
    uc:l.uc||ref,emb:l.emb||null,
    custo:a?a.o.custo:0,como:a?a.como:'',nota:a?(+a.nota||1):0,ok:!!a,usar:!!a}})}
 /* ===== mapa de cotação: necessidade das lojas × cotações dos fornecedores ===== */
-let HM=LS.get('hmapa',{ref:'',forns:[],escolhas:{},fora:{},manual:[]}),HMP='nec',HMQ='',PHMAPA=false;
-function hmSalva(){LS.set('hmapa',HM)}
+let HM=LS.get('hmapa',{ref:'',forns:[],escolhas:{},fora:{},manual:[]}),HMP='nec',HMQ='',HMED='',PHMAPA=false;
+let HMENV=0;
+function hmSalva(nuvem){
+ HM.ts=Date.now();
+ LS.set('hmapa',HM);
+ // sobe sozinho, agrupando as mexidas seguidas numa só ida à nuvem
+ if(nuvem===false)return;
+ clearTimeout(HMENV);HMENV=setTimeout(()=>{hmEnvia()},1500)}
+function hmPeso(o){return ((o&&o.forns||[]).length)*1000+((o&&o.manual||[]).length)}
+function hmLimpo(){
+ const c=Object.assign({},HM);
+ delete c.novo;              // o texto cru do PDF não precisa viajar
+ return c}
+async function hmEnvia(){
+ if(!logado())return false;
+ try{
+  await sb('/rest/v1/horti_mapa?on_conflict=id',{method:'POST',
+   headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+   body:[{id:'atual',ts:iso(HM.ts||Date.now()),por:LOJA||'',dados:hmLimpo()}]});
+  return true}
+ catch(e){return false}}
+/* o aparelho que está atrás recebe o mapa; o que está na frente não é
+   atropelado — mesma trava da Grade, agora para a cotação */
+async function hmMapaBaixa(){
+ if(!logado())return false;
+ let row=null;
+ try{const L=await (await sb('/rest/v1/horti_mapa?id=eq.atual&select=*')).json();
+  row=Array.isArray(L)?L[0]:null}
+ catch(e){return false}
+ const nuv=row&&row.dados;
+ if(!nuv)return hmEnvia(),false;
+ const tn=+new Date(row.ts||0)||0,tl=+HM.ts||0;
+ if(tn>tl||(tn===tl&&hmPeso(nuv)>hmPeso(HM))){
+  const novo=HM.novo;
+  HM=nuv;HM.ts=tn;if(novo)HM.novo=novo;
+  LS.set('hmapa',HM);
+  return true}
+ if(hmPeso(HM)>hmPeso(nuv)||tl>tn)hmEnvia();
+ return false}
 function hmId(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 /* 1 — a necessidade sai dos pedidos de hortifruti que as lojas salvaram e ainda não viraram compra */
 /* O pedido do hortifruti segue outro caminho: loja → compras → transferência → loja.
@@ -4507,7 +4546,18 @@ function hmNecessidade(){
   (p.itens||[]).forEach(it=>poe(it.cod,it.desc,it.un,p.loja,
    Math.max(0,Math.round(((num(it.q)||0)-(num(it.atend)||0))*1000)/1000)))});
  (HM.manual||[]).forEach(m=>poe(m.cod,m.desc,m.un,m.loja||'manual',num(m.q)||0));
- return [...M.values()].sort((a,b)=>a.desc.localeCompare(b.desc))}
+ const L=[...M.values()],QF=HM.qfix||{};
+ /* compras pode saber algo que a loja não sabia. O ajuste vale, e o rateio
+    por loja acompanha na mesma proporção para continuar fechando o total. */
+ L.forEach(o=>{
+  const q=+QF[o.cod];
+  if(!(q>0)||Math.abs(q-o.total)<0.0005)return;
+  const k=o.total>0?q/o.total:0;
+  o.orig=o.total;o.ajust=true;
+  if(k>0)Object.keys(o.lojas).forEach(l=>{o.lojas[l]=Math.round(o.lojas[l]*k*1000)/1000});
+  else o.lojas={'ajuste':q};
+  o.total=q});
+ return L.sort((a,b)=>a.desc.localeCompare(b.desc))}
 function hmLojas(){const s2=new Set();hmNecessidade().forEach(o=>Object.keys(o.lojas).forEach(l=>s2.add(l)));
  return [...s2].sort((a,b)=>a.localeCompare(b))}
 /* 2 — cada fornecedor vira uma coluna de preços */
@@ -4556,21 +4606,49 @@ function hmDupes(){
  return r.sort((a,b)=>b.dif-a.dif)}
 /* a cotação de um fornecedor trazida para a unidade da Grade:
    1 <uc do fornecedor> = <fator> <ref da Grade>, e o preço comparável é pc/fator */
+/* o PDF pode ter sido lido errado e o fornecedor pode ter mandado outro preço
+   por telefone: compras corrige na tela e a correção manda em tudo que vem
+   depois — margem, fracionamento e a mensagem do pedido. */
+function hmPcFix(cod,fid){const v=+((HM.pcfix||{})[cod+'|'+fid]);return v>0?v:0}
 function hmCot(f,cod){
- const it=f.itens[cod];if(!it||!(it.pc>0))return null;
+ const it=f.itens[cod];if(!it)return null;
+ const fix=hmPcFix(cod,f.id);
+ const pc=fix>0?fix:+it.pc||0;
+ if(!(pc>0))return null;
  const g=hortiPorCod(cod);
  const ref=(g&&g.un)||it.un||'UN';
  const uc=it.uc||ref;
- if(uc===ref)return {pc:it.pc,uc:uc,ref:ref,fator:1,pcRef:it.pc,pend:false,emb:false};
+ if(uc===ref)return {pc:pc,uc:uc,ref:ref,fator:1,pcRef:pc,pend:false,emb:false,fix:fix>0,orig:it.pc};
  const e=hembGet(f.nome,cod),fa=e&&e.un===uc?+e.fator||0:0;
- if(!(fa>0))return {pc:it.pc,uc:uc,ref:ref,fator:0,pcRef:0,pend:true,emb:true,sug:hembSug(cod,uc)};
- return {pc:it.pc,uc:uc,ref:ref,fator:fa,pcRef:Math.round(it.pc/fa*10000)/10000,pend:false,emb:true}}
+ if(!(fa>0))return {pc:pc,uc:uc,ref:ref,fator:0,pcRef:0,pend:true,emb:true,sug:hembSug(cod,uc),fix:fix>0,orig:it.pc};
+ return {pc:pc,uc:uc,ref:ref,fator:fa,pcRef:Math.round(pc/fa*10000)/10000,pend:false,emb:true,fix:fix>0,orig:it.pc}}
 /* margem bruta do item: o custo cotado contra o preço de venda da Grade */
 function hmMargem(cod,custo){
  const g=hortiPorCod(cod);
  const pv=g?+g.pv||0:0;
  if(!(pv>0)||!(custo>0))return {pv:pv,mg:null,gc:g?+g.custo||0:0};
  return {pv:pv,mg:Math.round((1-custo/pv)*1000)/10,gc:g?+g.custo||0:0}}
+/* o que foi corrigido fica dito na cara do cartão: correção silenciosa é a
+   que ninguém confere depois */
+function hmCorrEt(o){
+ let h='';
+ if(o.ajust)h+='<span class="cor">quantidade ajustada · era '+nfmt(o.orig)+'</span>';
+ if(o.esc&&o.esc.c&&o.esc.c.fix)h+='<span class="cor">preço corrigido · era '+R(o.esc.c.orig)+'</span>';
+ return h}
+function hmCorrHTML(o){
+ const c=o.esc&&o.esc.c,f=o.esc&&o.esc.f;
+ const un=esc(String(o.un).toLowerCase());
+ let h='<div class="itcq"><span>Quantidade</span>'
+  +'<input class="pq" inputmode="decimal" id="hmqf" value="'+esc(nfmt(o.total))+'">'
+  +'<span>'+un+(o.ajust?' · era '+nfmt(o.orig):'')+'</span></div>';
+ if(c&&f)h+='<div class="itcq"><span>Preço '+esc(String(f.nome).slice(0,12))+'</span>'
+  +'<input class="pq" inputmode="decimal" id="hmpcf" value="'+esc(nfmt(c.pc))+'">'
+  +'<span>/'+esc(H(c.uc).toLowerCase())+'</span></div>';
+ else h+='<p class="hint" style="margin:7px 0 0">Escolha um fornecedor para corrigir o preço.</p>';
+ h+='<div class="itcb"><button class="btn pri" data-hmsv="'+esc(o.cod)+'">Salvar</button>'
+  +((o.ajust||(c&&c.fix))?'<button class="btn" data-hmund="'+esc(o.cod)+'">Voltar ao original</button>':'')
+  +'</div>';
+ return h}
 function hmMgCor(mg){
  if(mg==null)return 'var(--mut)';
  if(mg<0)return 'var(--bad)';
@@ -4851,7 +4929,7 @@ function hmapaDraw(){
    +N.map(o=>'<tr><td>'+esc(o.desc)+'<br><small style="color:var(--mut)">'+esc(o.un)+'</small></td>'
      +LJ.map(l=>'<td>'+(o.lojas[l]?nfmt(o.lojas[l]):'—')+'</td>').join('')
      +'<td><b>'+nfmt(o.total)+'</b></td></tr>').join('')+'</table>'}
-  h+='<div class="btns" style="margin-top:9px"><button class="btn" id="hmsinc">Buscar pedidos das lojas</button>'
+  h+='<div class="btns" style="margin-top:9px"><button class="btn" id="hmsinc">Buscar pedidos e cotações</button>'
    +'<button class="btn" id="hmadd">Acrescentar item na mão</button></div>'
    +'<div id="hmaddbx" hidden><label class="kl fixa" id="lbhm">Produto do hortifruti<input id="hmq" autocomplete="off" placeholder="Ex.: tomate saladete"></label></div>';
   if((HM.manual||[]).length)h+='<p class="hint" style="margin-top:7px">'+HM.manual.length+' item(ns) acrescentado(s) na mão · <button class="chip" id="hmmanx">tirar todos</button></p>';
@@ -4961,7 +5039,9 @@ function hmapaDraw(){
          +(c2.emb?'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em>':'')+'</span>'}).join('')
       +'</div>'
       +(o.semCot?'<p class="hint err" style="margin:6px 0 0">Ninguém cotou.</p>'
-        :'<div class="itcs">'+hmSinalHTML(o)+'</div>')
+        :'<div class="itcs">'+hmSinalHTML(o)+hmCorrEt(o)
+          +'<button class="chip" data-hmed="'+esc(o.cod)+'">'+(HMED===o.cod?'fechar':'corrigir')+'</button></div>')
+      +(HMED===o.cod?hmCorrHTML(o):'')
       +'</div>'}).join('');
    const R2=hmResumo();
    if(R2.semCot)h+='<p class="hint err" style="margin-top:7px"><b>'+R2.semCot+'</b> item(ns) sem cotação de ninguém.</p>';
@@ -6291,15 +6371,27 @@ async function trfSync(silencioso){
  trfBadge();try{hmTrf()}catch(e){}
  if(!silencioso)trfDraw()}
 /* --- eventos do mapa de cotação --- */
+let HMBX=0;
+/* abriu o mapa: confere se o outro aparelho leu alguma cotação nesse meio-tempo */
+function hmBaixaAuto(){
+ if(!logado())return;
+ const t=Date.now();if(t-HMBX<45000)return;HMBX=t;
+ hmMapaBaixa().then(v=>{if(v){hmapaDraw();
+  hmMsg('<b>'+(HM.forns||[]).length+'</b> '+((HM.forns||[]).length===1?'cotação veio':'cotações vieram')+' do outro aparelho.')}}).catch(()=>{})}
 $('#phnav').onclick=e=>{const b=e.target.closest?e.target.closest('[data-phnav]'):null;if(!b)return;
  PHMAPA=b.dataset.phnav==='map';
- presLimpa();phnavDraw();hmapaDraw();pmsg('')};
+ presLimpa();phnavDraw();hmapaDraw();pmsg('');
+ if(PHMAPA)hmBaixaAuto()};
 $('#hmpass').onclick=e=>{const b=e.target.closest?e.target.closest('[data-hmp]'):null;if(!b)return;
  HMP=b.dataset.hmp;presLimpa();hmapaDraw();hmMsg('')};
 $('#hmcorpo').onclick=e=>{
  const c=x=>e.target.closest?e.target.closest(x):null;
- if(c('#hmsinc')){hmMsg('Buscando os pedidos das lojas…');
-  (async()=>{try{await pdBaixa()}catch(x){}hmapaDraw();
+ if(c('#hmsinc')){hmMsg('Buscando os pedidos e as cotações…');
+  (async()=>{try{await pdBaixa()}catch(x){}
+   let veio=false;try{veio=await hmMapaBaixa()}catch(x){}
+   hmapaDraw();
+   if(veio){hmMsg('Mapa atualizado: <b>'+(HM.forns||[]).length+'</b> '
+    +((HM.forns||[]).length===1?'cotação veio':'cotações vieram')+' do outro aparelho.');return}
    const n=hmNecessidade().length;
    hmMsg(n?'<b>'+n+'</b> '+(n===1?'produto na necessidade':'produtos na necessidade')+' · '+hmPedidosHorti().length+' pedido(s) de hortifruti aberto(s).'
     :'Nenhum pedido de hortifruti aberto nas lojas.',!n)})();return}
@@ -6341,6 +6433,34 @@ $('#hmcorpo').onclick=e=>{
    hmMsg('<b>'+esc(o.nome)+'</b> entrou na cotação de '+esc(f.nome)+'.'
     +(resta?' Falta'+(resta===1?'':'m')+' <b>'+resta+'</b>.':''));
    return}}
+ {const b=c('[data-hmed]');
+  if(b){HMED=(HMED===b.dataset.hmed)?'':b.dataset.hmed;hmapaDraw();return}}
+ {const b=c('[data-hmsv]');
+  if(b){const cod=b.dataset.hmsv,o=hmMapa().find(x=>x.cod===cod);
+   if(!o)return;
+   const eq=$('#hmqf'),ep=$('#hmpcf');
+   HM.qfix=HM.qfix||{};HM.pcfix=HM.pcfix||{};
+   const aviso=[];
+   if(eq){const q=num(eq.value);
+    if(q>0){
+     if(Math.abs(q-(o.ajust?o.orig:o.total))<0.0005)delete HM.qfix[cod];
+     else{HM.qfix[cod]=q;aviso.push('quantidade '+nfmt(q))}}
+    else if(!eq.value.trim())delete HM.qfix[cod]}
+   if(ep&&o.esc){const pc=num(ep.value),k=cod+'|'+o.esc.f.id;
+    if(pc>0){
+     if(Math.abs(pc-(+o.esc.c.orig||0))<0.0001)delete HM.pcfix[k];
+     else{HM.pcfix[k]=pc;aviso.push('preço '+R(pc))}}
+    else if(!ep.value.trim())delete HM.pcfix[k]}
+   const nome=esc((hortiPorCod(cod)||{}).nome||o.desc);
+   HMED='';hmSalva();hmAutoFora();hmapaDraw();
+   hmMsg(aviso.length?'<b>'+nome+'</b>: '+aviso.join(' e ')+'.':'<b>'+nome+'</b> voltou ao original.');
+   return}}
+ {const b=c('[data-hmund]');
+  if(b){const cod=b.dataset.hmund;
+   HM.qfix=HM.qfix||{};HM.pcfix=HM.pcfix||{};
+   delete HM.qfix[cod];
+   Object.keys(HM.pcfix).forEach(k=>{if(k.split('|')[0]===cod)delete HM.pcfix[k]});
+   HMED='';hmSalva();hmAutoFora();hmapaDraw();hmMsg('Correções desfeitas.');return}}
  if(c('#hmirmap')){
   if(!HM.forns.length){hmMsg('Acrescente ao menos uma cotação.',1);return}
   HMP='map';hmapaDraw();
@@ -7214,7 +7334,8 @@ if(!PD.itens||!PD.itens.length){PD.itens=[];PD.edit=null;PD.ok=false}else if(PD.
 params();draw();vdraw();pddraw();pdModo(PMODO,true);xetapa();ajustaFixa();
 window.addEventListener('resize',ajustaFixa);try{if(window.visualViewport)window.visualViewport.addEventListener('resize',ajustaFixa)}catch(e){}$('#pforn').value=PD.forn||'';if(!PD.loja&&LOJA)PD.loja=LOJA;przDraw();lojaDraw();pagDraw();movAtual();prvBadge();nuvemDraw();
 aba('home');
-if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true);pagSync();prvSync(true);trfSync(true);hcotSync(true);hcomSync(true);hembSync(true)},1200)},800);
+if(logado())setTimeout(()=>{gradeBaixa(false);sincroniza(true);embSync(true);pdSinc(true);setTimeout(()=>{pdBaixa(true);entBaixa(true);libSync(true);laySync(true);pagSync();prvSync(true);trfSync(true);hcotSync(true);hcomSync(true);hembSync(true);
+  hmMapaBaixa().then(v=>{if(v)try{hmapaDraw()}catch(e){}}).catch(()=>{})},1200)},800);
 try{libBadge()}catch(e){}
 try{trfBadge()}catch(e){}
 /* mostra o último tombo uma vez só: o Fábio precisa poder me dizer o que apareceu */
