@@ -194,6 +194,7 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
  padding:12px 13px;margin-top:9px;background:#17150F;color:#EDE7DC}
 .itc.off{opacity:.5}
 .itc.pend{border-color:rgba(249,119,7,.6);background:#1C1810}
+.itc.alvo{border-color:var(--pri);border-width:2px;padding:11px 12px}
 .itct.cen{align-items:center}
 .qvl{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:0 0 9px;font-size:13px}
 .qvl span{white-space:nowrap;color:var(--mut)}
@@ -205,6 +206,7 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itcr{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .itcr span{background:rgba(255,255,255,.07);border-radius:8px;padding:3px 8px;font-size:12px;color:#CFC9BC;white-space:nowrap}
 .itcr b{color:#fff}
+.itcr span.sim{background:rgba(15,122,67,.22);color:#7BD6A3}
 .itcb{display:flex;gap:7px;margin-top:10px}
 .itcb .btn{flex:1;min-width:0}
 .dets{margin-top:10px}
@@ -227,8 +229,8 @@ small.rot{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;tex
 .itfb b{display:block;font-size:14px;margin-top:1px;white-space:nowrap}
 .itfb em{display:block;font-style:normal;font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap}
 .itfb.win b{color:var(--ok)}
-.itfb.esc{border-color:var(--pri);border-width:2px;padding:5px 3px;background:transparent}
-.itfb.esc b{font-weight:800}
+.itfb.alvo{border-color:var(--pri);border-width:2px;padding:5px 3px;background:transparent}
+.itfb.alvo b{font-weight:800}
 .itfb.pend b{color:var(--warn)}
 .itfb.vazio{cursor:default;opacity:.5}
 /* cores das duas trilhas: paleta da casa, sem inventar tom novo */
@@ -921,7 +923,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.12bb';
+const VER='2026.12.13bc';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -4901,7 +4903,7 @@ function hmapaDraw(){
       +'<div class="itct"><div class="itcn"><b>'+esc((g&&g.nome)||d.it.desc)+'</b>'
       +'<small>'+esc(d.f.nome)+'</small></div></div>'
       +'<div class="itcf larga">'+d.it.op.slice(0,3).map((o,i)=>
-        '<button class="itfb'+(o.nome===d.it.nome&&o.pc===d.it.pc?' esc':'')+'" data-hmdup="'
+        '<button class="itfb'+(o.nome===d.it.nome&&o.pc===d.it.pc?' alvo':'')+'" data-hmdup="'
         +esc(d.f.id)+'|'+esc(d.cod)+'|'+i+'"><i>'+esc(o.nome)+'</i><b>'+R(o.pc)+'</b>'
         +'<em>'+esc(H(o.uc||'').toLowerCase())+'</em></button>').join('')+'</div></div>'}).join('')}
   const PN=hmPend();
@@ -4954,7 +4956,7 @@ function hmapaDraw(){
         if(c2.pend)return '<span class="itfb pend" data-hmpend="1">'+nm+'<b>⚠</b>'
          +'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em></span>';
         const ganha=o.melhor&&o.melhor.f.id===f.id,esco=o.esc&&o.esc.f.id===f.id;
-        return '<span class="itfb'+(esco?' esc':'')+(ganha?' win':'')+'" data-hmesc="'+esc(o.cod)+'|'+esc(f.id)+'">'
+        return '<span class="itfb'+(esco?' alvo':'')+(ganha?' win':'')+'" data-hmesc="'+esc(o.cod)+'|'+esc(f.id)+'">'
          +nm+'<b>'+R(c2.pcRef)+'</b>'
          +(c2.emb?'<em>'+R(c2.pc)+'/'+esc(H(c2.uc).toLowerCase())+'</em>':'')+'</span>'}).join('')
       +'</div>'
@@ -5906,16 +5908,66 @@ function xpainelDraw(){
   if(aberto2)s+='<div class="pdet">'+(st[2]?listaItens(st[2],n):listaPedidos(n))+'</div>';
   return s+'</div>'}).join('')+'</div>'
   +(noFluxo?'':'<div class="btns"><button class="btn" data-xnf2="1">Carregar outra nota fiscal</button></div>')}
+/* Qual pedido casa com esta nota: o conferente não deveria adivinhar olhando
+   uma lista solta. Sem abrir o XML dá para comparar três coisas — fornecedor,
+   valor e número de itens — e isso já separa o pedido certo dos outros. */
+function nfAder(n,p){
+ const fn=H(n.forn||''),fp=H(p.forn||'');
+ let sf=0;
+ if(fn&&fp){
+  if(fn===fp)sf=1;
+  else if(fn.indexOf(fp)>=0||fp.indexOf(fn)>=0)sf=0.85;
+  else{try{sf=hortiScore(fn,fp)}catch(e){sf=0}}}
+ const tn=+n.total||0,tp=+p.total||0;
+ let st=0;
+ if(tn>0&&tp>0){const r=Math.min(tn,tp)/Math.max(tn,tp);st=r>=0.995?1:Math.max(0,(r-0.6)/0.4)}
+ const qn=+n.itens||0,qp=(p.itens||[]).length;
+ let si=0;
+ if(qn>0&&qp>0){const r=Math.min(qn,qp)/Math.max(qn,qp);si=r>=0.999?1:Math.max(0,(r-0.5)/0.5)}
+ return {pct:Math.round(55*sf+30*st+15*si),f:sf,t:st,i:si,tn:tn,tp:tp,qn:qn,qp:qp}}
+function aderCor(a){return a.pct>=75?'var(--ok)':a.pct>=45?'var(--warn)':'var(--mut)'}
+function aderChips(n,p,a){
+ const et=(bom,txt)=>'<span'+(bom?' class="sim"':'')+'>'+txt+'</span>';
+ let h='<div class="itcr">';
+ h+=et(a.f>=0.6,a.f>=0.85?'mesmo fornecedor':a.f>=0.6?'fornecedor parecido':'fornecedor diferente');
+ h+=et(a.t>=0.9,'NF '+R(a.tn)+' · pedido '+R(a.tp));
+ h+=et(a.i>=0.9,'NF '+a.qn+' itens · pedido '+a.qp);
+ return h+'</div>'}
+/* um cartão por candidato, o mais provável na frente e já com a borda laranja */
+function aderCard(n,p,id,melhor){
+ const a=nfAder(n,p);
+ return '<div class="itc'+(melhor?' alvo':'')+'">'
+  +'<div class="itct"><div class="itcn"><b>'+esc(p.forn||'sem fornecedor')+'</b>'
+   +'<small>'+hora(p.ts)+' · '+p.itens.length+(p.itens.length===1?' item':' itens')+' · '+R(p.total)+'</small></div>'
+   +'<div class="itcm" style="color:'+aderCor(a)+'">'+a.pct+'%<small>aderência</small></div></div>'
+  +aderChips(n,p,a)
+  +'<div class="itcb"><button class="btn'+(melhor?' pri':'')+'" data-xlig="'+esc(id)+'#'+esc(n.nf)+'">Vincular</button></div></div>'}
+function aderNFCard(n,p,melhor){
+ const a=nfAder(n,p),st=nfStatus(n);
+ return '<div class="itc'+(melhor?' alvo':'')+'">'
+  +'<div class="itct"><div class="itcn"><b>NF '+esc(n.nf)+'</b>'
+   +'<small>'+esc((n.forn||'sem fornecedor').slice(0,30))+' · '+n.itens+' itens · '+R(n.total)+'</small></div>'
+   +'<div class="itcm" style="color:'+aderCor(a)+'">'+a.pct+'%<small>aderência</small></div></div>'
+  +aderChips(n,p,a)
+  +'<div class="itcb"><button class="btn'+(melhor?' pri':'')+'" data-xlig="'+esc(p.id||'')+'#'+esc(n.nf)+'">Vincular</button>'
+  +(st[0]!=='Vincular'?'<span class="badge '+st[1]+'" style="align-self:center">'+st[0]+'</span>':'')+'</div></div>'}
+// destaca o primeiro só quando ele está claramente à frente do segundo
+function aderMelhor(R){
+ if(!R.length)return -1;
+ if(R[0].a<50)return -1;
+ if(R.length>1&&R[0].a-R[1].a<12)return -1;
+ return 0}
 function listaNF(p){
  if(!NFS.length)return '<p class="hint">Nenhuma nota carregada ainda.</p><div class="btns"><button class="btn pri" data-xnf2="1">Carregar nota fiscal</button></div>';
- return '<p class="t2">Notas em pré-conferência</p>'+NFS.slice().reverse().map(n=>{
-  const st=nfStatus(n);
-  return '<div class="oc" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="badge '+st[1]+'">'+st[0]+'</span><b>NF '+esc(n.nf)+' · '+esc((n.forn||'').slice(0,26))+'</b><button class="chip" data-xlig="'+esc(p.id||'')+'#'+esc(n.nf)+'">vincular</button><small>'+n.itens+' itens · '+R(n.total)+'</small></div>'}).join('')}
+ const R=NFS.slice().map(n=>({n:n,a:nfAder(n,p).pct})).sort((x,y)=>y.a-x.a||y.n.ts-x.n.ts);
+ const m=aderMelhor(R);
+ return '<p class="t2">Notas em pré-conferência</p>'+R.map((x,k)=>aderNFCard(x.n,p,k===m)).join('')}
 function listaPedidos(n){
  const L=pedidosAbertos().filter(q=>!q[0].nf);
  if(!L.length)return '<p class="hint">Nenhum pedido aguardando nota.</p>';
- return '<p class="t2">Pedidos aguardando nota</p>'+L.map(q=>{const p=q[0];
-  return '<div class="oc" style="grid-template-columns:minmax(0,1fr) auto"><b>'+esc(p.forn||'sem fornecedor')+'</b><button class="chip" data-xlig="'+esc(p.id||'')+'#'+esc(n.nf)+'">vincular</button><small>'+hora(p.ts)+' · '+p.itens.length+' itens · '+R(p.total)+'</small></div>'}).join('')}
+ const R=L.map(q=>({p:q[0],id:q[0].id||String(q[1]),a:nfAder(n,q[0]).pct})).sort((x,y)=>y.a-x.a||y.p.ts-x.p.ts);
+ const m=aderMelhor(R);
+ return '<p class="t2">Pedidos aguardando nota</p>'+R.map((x,k)=>aderCard(n,x.p,x.id,k===m)).join('')}
 function listaItens(p,n){
  const O=(raw.length&&!demo&&String((raw[0]&&raw[0].nf)||'')===String(n.nf))?ocorrencias(p):null;
  let s='<p class="t2">Itens do pedido · NF '+esc(n.nf)+'</p>';
