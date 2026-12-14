@@ -928,7 +928,7 @@ function ajustaFixa(){try{const t=document.querySelector('.top'),l=document.getE
 const MOVEL=!!(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')||((window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&innerWidth<820));
 document.documentElement.classList.toggle('movel',MOVEL);
 const HOSP=/^https?:/.test(location.protocol);document.documentElement.classList.toggle('hosp',HOSP);
-const VER='2026.12.14bf';
+const VER='2026.12.14bg';
 let DG=['v'+VER,'JavaScript ativo'];
 {let ls='ok';try{localStorage.setItem('_k','1');localStorage.removeItem('_k')}catch(e){ls='bloqueado'}DG.push('armazenamento '+ls)}
 try{const pk=document.getElementById('pacote');
@@ -5892,6 +5892,12 @@ async function pdSobe(p){
  else{try{await pdEnvia(p)}catch(e){}}}
 async function pdEnvia(p){
  let r;
+ if(p.nuvemid){
+  try{
+   await sb('/rest/v1/pedidos?id=eq.'+encodeURIComponent(p.nuvemid),{method:'PATCH',
+    headers:{Prefer:'return=minimal'},body:pdCorpo(p,true)});
+   p.nuvem=true;LS.set('pedidos',PED);return true}
+  catch(e){/* a linha pode ter sumido: cai para o POST e cria de novo */}}
  try{r=await sb('/rest/v1/pedidos',{method:'POST',headers:{Prefer:'return=representation'},body:pdCorpo(p,true)})}
  catch(e){r=await sb('/rest/v1/pedidos',{method:'POST',headers:{Prefer:'return=representation'},body:pdCorpo(p,false)})}
  try{const d=await r.json();if(d&&d[0]&&d[0].id){p.nuvemid=d[0].id}}catch(e){}
@@ -5901,11 +5907,23 @@ async function pdBaixa(silencioso){
  if(!logado()){if(!silencioso)nuvem('Entre na nuvem para baixar os pedidos.',1);return}
  try{
   const L=await (await sb('/rest/v1/pedidos?select=*&order=criado_em.desc&limit=120')).json();
-  let novos=0,atual=0;
+  let novos=0,atual=0;const porSubir=[],copias=[];
   for(const r of L){
    const its=Array.isArray(r.itens)?r.itens:[],meta=its.find(x=>x&&x.meta)||{},itens=its.filter(x=>!(x&&x.meta));
    const ref=meta.ref||'', ts=Date.parse(r.criado_em)||Date.now();
    let p=PED.find(x=>(ref&&String(x.id)===String(ref))||String(x.nuvemid||'')===String(r.id));
+   if(!p){
+    /* linha antiga, de quando o envio ainda criava uma cópia a cada vez:
+       mesmo pedido, outra linha. Reconhece pelo conjunto e marca a cópia
+       na nuvem, senão ela volta como pedido novo a cada abertura. */
+    const lj=r.loja||meta.loja||'';
+    const gemeo=PED.find(x=>Math.abs((x.ts||0)-ts)<3000
+      &&String(x.loja||'')===String(lj)
+      &&(x.itens||[]).length===itens.length
+      &&Math.abs((+x.total||0)-(+r.total||0))<0.01);
+    if(gemeo){
+     if(gemeo.nuvemid&&String(gemeo.nuvemid)!==String(r.id))copias.push({id:r.id,itens:its});
+     p=gemeo}}
    if(!p){
     p={id:ref||pdid(),nuvemid:r.id,ts,forn:r.fornecedor||'',loja:r.loja||meta.loja||'',prazo:r.prazo||meta.prazo||'',
        itens,total:+r.total||0,status:r.status||'aberto',nf:r.nf||meta.nf||'',nuvem:true,
@@ -5922,8 +5940,20 @@ async function pdBaixa(silencioso){
     if(meta.cruz&&(!p.cruz||!Object.keys(p.cruz).length))p.cruz=meta.cruz;
     if(!p.setor&&meta.setor)p.setor=meta.setor;
     if(meta.trfs&&(!p.trfs||!p.trfs.length))p.trfs=meta.trfs;
-    if(meta.aceitos&&(!p.aceitos||!p.aceitos.length))p.aceitos=meta.aceitos}}
+    if(meta.aceitos&&(!p.aceitos||!p.aceitos.length))p.aceitos=meta.aceitos;
+    if(meta.qr&&!p.qr){p.qr=1;atual++}
+    else if(p.qr&&!meta.qr)porSubir.push(p)}}
   if(novos||atual){PED.sort((a,b)=>a.ts-b.ts);LS.set('pedidos',PED);pddraw();draw()}
+  if(porSubir.length)for(const q of porSubir){try{await pdSobe(q)}catch(e){}}
+  /* cópia reconhecida vai para a quarentena na nuvem, usando a mesma marca que
+     o app já entende desde sempre — assim some em todos os aparelhos */
+  for(const c of copias){
+   try{
+    const its2=(c.itens||[]).map(x=>(x&&x.meta)?Object.assign({},x,{qr:1}):x);
+    if(!its2.some(x=>x&&x.meta))its2.push({meta:1,qr:1,ref:''});
+    await sb('/rest/v1/pedidos?id=eq.'+encodeURIComponent(c.id),{method:'PATCH',
+     headers:{Prefer:'return=minimal'},body:{itens:its2}})}
+   catch(e){}}
   if(!silencioso)nuvem('✓ Pedidos da nuvem: '+novos+' novos · '+atual+' atualizados.')}
  catch(e){if(!silencioso)nuvem('Não foi possível baixar os pedidos ('+esc(e.message)+').',1)}}
 async function pdSinc(silencioso){
